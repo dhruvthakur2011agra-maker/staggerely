@@ -1,0 +1,817 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "17.1"
+  }
+  public: {
+    Tables: {
+      activity_log: {
+        Row: {
+          created_at: string
+          detail: Json | null
+          id: string
+          kind: string
+          level: string
+          message: string
+          notify: boolean
+          read: boolean
+          run_id: string | null
+          task_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: Json | null
+          id?: string
+          kind: string
+          level?: string
+          message: string
+          notify?: boolean
+          read?: boolean
+          run_id?: string | null
+          task_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detail?: Json | null
+          id?: string
+          kind?: string
+          level?: string
+          message?: string
+          notify?: boolean
+          read?: boolean
+          run_id?: string | null
+          task_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      copilot_messages: {
+        Row: {
+          created_at: string
+          id: string
+          parts: NonNullable<Json>
+          role: string
+          thread_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          parts: NonNullable<Json>
+          role: string
+          thread_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parts?: NonNullable<Json>
+          role?: string
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "copilot_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "copilot_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      copilot_threads: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      customer_services: {
+        Row: {
+          cancel: boolean
+          id: string
+          max_qty: number
+          min_qty: number
+          name: string
+          platform: string
+          refill: boolean
+          sell_rate: number
+        }
+        ComputedFields: never
+        Insert: {
+          cancel?: boolean
+          id: string
+          max_qty: number
+          min_qty: number
+          name: string
+          platform: string
+          refill?: boolean
+          sell_rate: number
+        }
+        Update: {
+          cancel?: boolean
+          id?: string
+          max_qty?: number
+          min_qty?: number
+          name?: string
+          platform?: string
+          refill?: boolean
+          sell_rate?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_services_id_fkey"
+            columns: ["id"]
+            isOneToOne: true
+            referencedRelation: "panel_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      panel_services: {
+        Row: {
+          cancel: boolean
+          category: string
+          customer_name: string | null
+          id: string
+          max_qty: number
+          min_qty: number
+          name: string
+          panel_id: string
+          platform: string | null
+          rate: number
+          refill: boolean
+          sell_rate: number | null
+          service_id: string
+          type: string | null
+          updated_at: string
+          user_id: string
+          visible: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          cancel?: boolean
+          category?: string
+          customer_name?: string | null
+          id?: string
+          max_qty?: number
+          min_qty?: number
+          name: string
+          panel_id: string
+          platform?: string | null
+          rate?: number
+          refill?: boolean
+          sell_rate?: number | null
+          service_id: string
+          type?: string | null
+          updated_at?: string
+          user_id: string
+          visible?: boolean
+        }
+        Update: {
+          cancel?: boolean
+          category?: string
+          customer_name?: string | null
+          id?: string
+          max_qty?: number
+          min_qty?: number
+          name?: string
+          panel_id?: string
+          platform?: string | null
+          rate?: number
+          refill?: boolean
+          sell_rate?: number | null
+          service_id?: string
+          type?: string | null
+          updated_at?: string
+          user_id?: string
+          visible?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "panel_services_panel_id_fkey"
+            columns: ["panel_id"]
+            isOneToOne: false
+            referencedRelation: "panels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      panels: {
+        Row: {
+          api_format: string
+          api_key_ciphertext: string
+          api_url: string
+          balance: number | null
+          created_at: string
+          currency: string | null
+          id: string
+          key_last4: string
+          last_error: string | null
+          last_synced_at: string | null
+          name: string
+          service_count: number
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          api_format?: string
+          api_key_ciphertext: string
+          api_url: string
+          balance?: number | null
+          created_at?: string
+          currency?: string | null
+          id?: string
+          key_last4?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          name: string
+          service_count?: number
+          status?: string
+          user_id: string
+        }
+        Update: {
+          api_format?: string
+          api_key_ciphertext?: string
+          api_url?: string
+          balance?: number | null
+          created_at?: string
+          currency?: string | null
+          id?: string
+          key_last4?: string
+          last_error?: string | null
+          last_synced_at?: string | null
+          name?: string
+          service_count?: number
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      runs: {
+        Row: {
+          attempts: number
+          claimed_at: string | null
+          error: string | null
+          id: string
+          metric_id: string
+          order_remains: number | null
+          order_status: string | null
+          panel_order_id: string | null
+          planned_at: string
+          quantity: number
+          refunded_at: string | null
+          sent_at: string | null
+          seq: number
+          status: string
+          status_checked_at: string | null
+          task_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string | null
+          error?: string | null
+          id?: string
+          metric_id: string
+          order_remains?: number | null
+          order_status?: string | null
+          panel_order_id?: string | null
+          planned_at: string
+          quantity: number
+          refunded_at?: string | null
+          sent_at?: string | null
+          seq: number
+          status?: string
+          status_checked_at?: string | null
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string | null
+          error?: string | null
+          id?: string
+          metric_id?: string
+          order_remains?: number | null
+          order_status?: string | null
+          panel_order_id?: string | null
+          planned_at?: string
+          quantity?: number
+          refunded_at?: string | null
+          sent_at?: string | null
+          seq?: number
+          status?: string
+          status_checked_at?: string | null
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "runs_metric_id_fkey"
+            columns: ["metric_id"]
+            isOneToOne: false
+            referencedRelation: "task_metrics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "runs_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      task_metrics: {
+        Row: {
+          gap_variance: number
+          id: string
+          lag_minutes: number
+          max_qty: number
+          metric: string
+          min_qty: number
+          panel_id: string
+          qty_variance: number
+          runs_requested: number
+          sell_rate: number | null
+          service_id: string
+          service_name: string | null
+          task_id: string
+          total: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          gap_variance?: number
+          id?: string
+          lag_minutes?: number
+          max_qty: number
+          metric: string
+          min_qty: number
+          panel_id: string
+          qty_variance?: number
+          runs_requested: number
+          sell_rate?: number | null
+          service_id: string
+          service_name?: string | null
+          task_id: string
+          total: number
+          user_id: string
+        }
+        Update: {
+          gap_variance?: number
+          id?: string
+          lag_minutes?: number
+          max_qty?: number
+          metric?: string
+          min_qty?: number
+          panel_id?: string
+          qty_variance?: number
+          runs_requested?: number
+          sell_rate?: number | null
+          service_id?: string
+          service_name?: string | null
+          task_id?: string
+          total?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_metrics_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tasks: {
+        Row: {
+          ai_review: Json | null
+          ai_review_revision: string | null
+          ai_reviewed_at: string | null
+          approved_at: string | null
+          completed_at: string | null
+          created_at: string
+          curve: string
+          duration_minutes: number
+          id: string
+          layers: NonNullable<Json>
+          link: string
+          name: string
+          naturalness: number | null
+          pause_reason: string | null
+          plan_note: string | null
+          plan_revision: string
+          plan_source: string | null
+          price: number | null
+          source: string
+          start_at: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ai_review?: Json | null
+          ai_review_revision?: string | null
+          ai_reviewed_at?: string | null
+          approved_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          curve: string
+          duration_minutes: number
+          id?: string
+          layers?: NonNullable<Json>
+          link: string
+          name: string
+          naturalness?: number | null
+          pause_reason?: string | null
+          plan_note?: string | null
+          plan_revision?: string
+          plan_source?: string | null
+          price?: number | null
+          source?: string
+          start_at: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          ai_review?: Json | null
+          ai_review_revision?: string | null
+          ai_reviewed_at?: string | null
+          approved_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          curve?: string
+          duration_minutes?: number
+          id?: string
+          layers?: NonNullable<Json>
+          link?: string
+          name?: string
+          naturalness?: number | null
+          pause_reason?: string | null
+          plan_note?: string | null
+          plan_revision?: string
+          plan_source?: string | null
+          price?: number | null
+          source?: string
+          start_at?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_settings: {
+        Row: {
+          auto_sync_hours: number
+          default_markup: number
+          gap_variance: number
+          max_retries: number
+          qty_variance: number
+          quiet_end: number
+          quiet_start: number
+          timezone: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_sync_hours?: number
+          default_markup?: number
+          gap_variance?: number
+          max_retries?: number
+          qty_variance?: number
+          quiet_end?: number
+          quiet_start?: number
+          timezone?: string
+          user_id: string
+        }
+        Update: {
+          auto_sync_hours?: number
+          default_markup?: number
+          gap_variance?: number
+          max_retries?: number
+          qty_variance?: number
+          quiet_end?: number
+          quiet_start?: number
+          timezone?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_wallets: {
+        Row: {
+          balance: number
+          is_pro: boolean
+          is_suspended: boolean
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          balance?: number
+          is_pro?: boolean
+          is_suspended?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          is_pro?: boolean
+          is_suspended?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      wallet_transactions: {
+        Row: {
+          actor_id: string | null
+          amount: number
+          balance_after: number
+          created_at: string
+          id: string
+          kind: string
+          note: string | null
+          task_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          amount: number
+          balance_after: number
+          created_at?: string
+          id?: string
+          kind: string
+          note?: string | null
+          task_id?: string | null
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          amount?: number
+          balance_after?: number
+          created_at?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          task_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      admin_apply_service_markup: {
+        Args: { _markup: number; _panel_id: string; _user_id: string }
+        Returns: number
+      }
+      admin_set_access: {
+        Args: { _actor_id: string; _enabled: boolean; _target_id: string }
+        Returns: boolean
+      }
+      claim_due_runs: {
+        Args: { lookahead_seconds: number; max_rows: number }
+        Returns: {
+          attempts: number
+          claimed_at: string | null
+          error: string | null
+          id: string
+          metric_id: string
+          order_remains: number | null
+          order_status: string | null
+          panel_order_id: string | null
+          planned_at: string
+          quantity: number
+          refunded_at: string | null
+          sent_at: string | null
+          seq: number
+          status: string
+          status_checked_at: string | null
+          task_id: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "runs"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      refund_run_remains: {
+        Args: { _remains: number; _run_id: string }
+        Returns: number
+      }
+      refund_task_unsent: { Args: { _task_id: string }; Returns: number }
+      wallet_apply: {
+        Args: {
+          _actor_id: string
+          _amount: number
+          _kind: string
+          _note: string
+          _task_id: string
+          _user_id: string
+        }
+        Returns: number
+      }
+    }
+    Enums: {
+      app_role: "admin" | "user"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never) = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never) = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never) = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["admin", "user"],
+    },
+  },
+} as const

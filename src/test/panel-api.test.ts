@@ -1,0 +1,37 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { addOrder, getBalance, getServices, normalizeApiUrl, parseServices } from "@/lib/panel-api.server";
+
+const reply = (body: string, status = 200) => new Response(body, { status });
+afterEach(() => vi.unstubAllGlobals());
+
+describe("universal panel API", () => {
+  it("accepts v1, v2, v3 URLs and adds /api/v2 to a bare domain", () => {
+    expect(normalizeApiUrl("https://p.com/api/v3/")).toBe("https://p.com/api/v3");
+    expect(normalizeApiUrl("https://p.com/api/v1")).toBe("https://p.com/api/v1");
+    expect(normalizeApiUrl("https://p.com")).toBe("https://p.com/api/v2");
+  });
+  it("falls back to JSON when form requests are not understood", async () => {
+    const f = vi.fn().mockResolvedValueOnce(reply('{"error":"Incorrect request"}', 404)).mockResolvedValueOnce(reply('{"balance":"12.5","currency":"INR"}'));
+    vi.stubGlobal("fetch", f);
+    expect(await getBalance("https://p.com/api/v3", "k")).toEqual({ balance: 12.5, currency: "INR" });
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+  it("stops on an invalid key without trying other formats", async () => {
+    const f = vi.fn().mockResolvedValue(reply('{"error":"Invalid API key"}', 401));
+    vi.stubGlobal("fetch", f);
+    await expect(getBalance("https://p.com/api/v3", "k")).rejects.toThrow("Invalid API key");
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it("never resends an order after a server error", async () => {
+    const f = vi.fn().mockResolvedValue(reply("oops", 502));
+    vi.stubGlobal("fetch", f);
+    await expect(addOrder("https://p.com/api/v2", "k", "1", "https://x.com/a", 100)).rejects.toThrow();
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+  it("reads wrapped and keyed service lists", async () => {
+    expect(parseServices({ data: [{ id: 5, name: "Views", price: "0.5", min: "10", max: "100" }] })[0]).toMatchObject({ service: "5", rate: 0.5, min: 10, max: 100 });
+    expect(parseServices({ "7": { name: "Likes", rate: 1 } })[0]?.service).toBe("7");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply('[{"service":1,"name":"A","rate":"1","min":"1","max":"9"}]')));
+    expect(await getServices("https://p.com/api/v2", "k")).toHaveLength(1);
+  });
+});

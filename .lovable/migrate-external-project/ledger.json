@@ -1,0 +1,14 @@
+[
+{"capability": "code", "source": "zip", "outcome": "migrate", "status": "verified", "next_action": null},
+{"capability": "schema", "source": "types.ts + app usage (no SQL in archive)", "outcome": "migrate", "status": "verified", "next_action": null},
+{"capability": "records", "source": "previous backend", "outcome": "migrate", "status": "pending", "next_action": "owner exports tables as CSV, or skips"},
+{"capability": "auth identities", "source": "previous backend", "outcome": "migrate", "status": "pending", "next_action": "owner exports user list, or skips; first signup becomes admin"},
+{"capability": "authorization", "source": "user_roles / has_role / admin_set_access", "outcome": "migrate", "status": "done", "next_action": "verify with a real signed-in admin and customer after the owner signs up"},
+{"capability": "schedule", "source": "/api/public/scheduler/tick every minute", "outcome": "preserve", "status": "done", "next_action": "first live run after publish/preview build"},
+{"capability": "ai", "source": "Lovable AI Gateway (copilot, plan review)", "outcome": "preserve", "status": "done", "next_action": "exercise Copilot when signed in"},
+{"capability": "external providers", "source": "SMM Raja /api/v2", "outcome": "preserve", "status": "pending", "next_action": "owner re-enters the API key"},
+{"capability": "secrets", "source": "PANEL_KEY_SECRET", "outcome": "new value generated", "status": "done", "next_action": "provider API key re-entered by owner in Admin → Providers"},
+{"capability": "payments", "source": "none (Telegram @louis_forme manual funding)", "outcome": "preserve", "status": "done", "next_action": null},
+{"capability": "verification", "source": "-", "outcome": "-", "status": "partial", "next_action": "signed-in pages not exercised: creating a test account would take the first-signup admin role"},
+{"capability": "uploaded file bytes", "source": "old CDN assets", "outcome": "logo re-created from favicon; aurora background image unavailable and removed", "status": "done", "next_action": "owner may upload the original aurora image"}
+]
