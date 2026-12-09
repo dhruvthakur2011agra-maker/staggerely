@@ -1,11 +1,11 @@
 {
-  "version": 1,
   "asset_id": "d901c709-1c7c-44f4-bb54-bb3669ee2aa6",
-  "project_id": "f15d15e8-437f-4349-8d94-870dde794332",
-  "url": "/__l5e/assets-v1/d901c709-1c7c-44f4-bb54-bb3669ee2aa6/staggerly-mark.png",
-  "r2_key": "a/v1/f15d15e8-437f-4349-8d94-870dde794332/d901c709-1c7c-44f4-bb54-bb3669ee2aa6/staggerly-mark.png",
-  "original_filename": "staggerly-mark.png",
-  "size": 13600,
   "content_type": "image/png",
-  "created_at": "2026-12-09T10:51:02Z"
+  "created_at": "2026-12-09T10:51:02Z",
+  "original_filename": "staggerly-mark.png",
+  "project_id": "be122177-51ad-4761-9c12-64c491be7062",
+  "r2_key": "a/v1/be122177-51ad-4761-9c12-64c491be7062/d901c709-1c7c-44f4-bb54-bb3669ee2aa6/staggerly-mark.png",
+  "size": 13600,
+  "url": "/__l5e/assets-v1/d901c709-1c7c-44f4-bb54-bb3669ee2aa6/staggerly-mark.png",
+  "version": 1
 }

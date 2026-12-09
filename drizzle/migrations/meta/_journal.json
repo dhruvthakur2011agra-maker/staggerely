@@ -1,20 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1796813164857,
-      "tag": "0000_restore_staggerly_backend",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1796813702389,
-      "tag": "0001_wallet_apply_optional_task_actor",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
