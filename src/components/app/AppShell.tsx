@@ -1,3 +1,5 @@
+import { useServerFn } from "@tanstack/react-start";
+import { markDeliveryLogsRead } from "@/lib/delivery.functions";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useQueryClient, useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -14,6 +16,7 @@ import {
   Wallet,
   Sparkles,
   LifeBuoy,
+  Cable,
 } from "lucide-react";
 import { WalletPill } from "./WalletPill";
 import { Logo } from "./Logo";
@@ -30,6 +33,7 @@ const NAV = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/order", label: "New Order", icon: PlusCircle },
   { to: "/copilot", label: "Staggerly AI Copilot", icon: Sparkles },
+  { to: "/integrations", label: "Integrations", icon: Cable },
   { to: "/tasks", label: "Orders", icon: ListChecks },
   { to: "/wallet", label: "Wallet", icon: Wallet },
   { to: "/services", label: "Services", icon: Boxes },
@@ -42,16 +46,9 @@ function Notifications() {
   const { data = [] } = useNotifications();
   const qc = useQueryClient();
   const unread = data.filter((n) => !n.read);
+  const mark = useServerFn(markDeliveryLogsRead);
   const markRead = useMutation({
-    mutationFn: async () => {
-      await supabase
-        .from("activity_log")
-        .update({ read: true })
-        .in(
-          "id",
-          unread.map((n) => n.id),
-        );
-    },
+    mutationFn: () => mark({ data: { ids: unread.map((n) => n.id) } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications }),
   });
   return (
@@ -148,7 +145,14 @@ export function AppShell({ children, email }: { children: ReactNode; email: stri
               className="flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               activeProps={{ className: "!bg-sidebar-accent !text-primary font-semibold" }}
             >
-              <Icon className={to === "/copilot" ? "copilot-nav-spark size-4 shrink-0" : "size-4 shrink-0"} /> <span className="md:whitespace-normal">{label}</span>
+              <Icon
+                className={
+                  to === "/copilot" || to === "/integrations"
+                    ? "copilot-nav-spark size-4 shrink-0"
+                    : "size-4 shrink-0"
+                }
+              />{" "}
+              <span className="md:whitespace-normal">{label}</span>
             </Link>
           ))}
           {isAdmin && (

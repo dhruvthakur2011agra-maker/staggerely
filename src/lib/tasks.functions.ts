@@ -205,14 +205,12 @@ export const createDraftTask = createServerFn({ method: "POST" })
       { curve: data.curve, layers: data.layers, startMs, durationMin: data.durationMin },
       true,
     );
-    await admin
-      .from("activity_log")
-      .insert({
-        user_id: context.userId,
-        task_id: task.id,
-        kind: "plan",
-        message: `Draft plan created for “${data.name}” (${res.source === "ai" ? "AI planner" : "rule-based"})`,
-      });
+    await admin.from("activity_log").insert({
+      user_id: context.userId,
+      task_id: task.id,
+      kind: "plan",
+      message: `Draft plan created for “${data.name}” (${res.source === "ai" ? "AI planner" : "rule-based"})`,
+    });
     return { id: task.id, warnings: res.warnings, review: res.review };
   });
 
@@ -362,14 +360,12 @@ export const approveTask = createServerFn({ method: "POST" })
       .from("tasks")
       .update({ status: "running", approved_at: new Date().toISOString() })
       .eq("id", t.id);
-    await admin
-      .from("activity_log")
-      .insert({
-        user_id: context.userId,
-        task_id: t.id,
-        kind: "task",
-        message: `“${t.name}” approved — ${runs?.length ?? 0} runs scheduled`,
-      });
+    await admin.from("activity_log").insert({
+      user_id: context.userId,
+      task_id: t.id,
+      kind: "task",
+      message: `“${t.name}” approved — ${runs?.length ?? 0} runs scheduled`,
+    });
     return { ok: true };
   });
 
@@ -432,14 +428,12 @@ export const setTaskState = createServerFn({ method: "POST" })
         .eq("id", t.id);
       await admin.rpc("refund_task_unsent", { _task_id: t.id });
     }
-    await admin
-      .from("activity_log")
-      .insert({
-        user_id: context.userId,
-        task_id: t.id,
-        kind: "task",
-        message: `“${t.name}” ${data.action === "pause" ? "paused" : data.action === "resume" ? "resumed" : "cancelled"}`,
-      });
+    await admin.from("activity_log").insert({
+      user_id: context.userId,
+      task_id: t.id,
+      kind: "task",
+      message: `“${t.name}” ${data.action === "pause" ? "paused" : data.action === "resume" ? "resumed" : "cancelled"}`,
+    });
     return { ok: true };
   });
 
@@ -449,9 +443,15 @@ export const resolveRun = createServerFn({ method: "POST" })
     z.object({ runId: z.string().uuid(), action: z.enum(["mark_sent", "retry", "skip"]) }).parse(d),
   )
   .handler(async ({ data, context }) => {
+    const role = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "admin",
+    });
+    if (role.error || role.data !== true) throw new Error("Admin access required");
+
     const { data: run } = await context.supabase
       .from("runs")
-      .select("*")
+      .select("id,task_id,user_id,status,attempts,seq")
       .eq("id", data.runId)
       .maybeSingle();
     if (!run || !["unknown", "failed"].includes(run.status))
@@ -469,15 +469,13 @@ export const resolveRun = createServerFn({ method: "POST" })
           : { status: "skipped" };
     await admin.from("runs").update(patch).eq("id", run.id);
     if (data.action === "skip") await admin.rpc("refund_task_unsent", { _task_id: run.task_id });
-    await admin
-      .from("activity_log")
-      .insert({
-        user_id: context.userId,
-        task_id: run.task_id,
-        run_id: run.id,
-        kind: "run",
-        message: `Run #${run.seq} ${data.action === "mark_sent" ? "marked as sent" : data.action === "retry" ? "queued to retry" : "skipped"}`,
-      });
+    await admin.from("activity_log").insert({
+      user_id: context.userId,
+      task_id: run.task_id,
+      run_id: run.id,
+      kind: "run",
+      message: `Run #${run.seq} ${data.action === "mark_sent" ? "marked as sent" : data.action === "retry" ? "queued to retry" : "skipped"}`,
+    });
     return { ok: true };
   });
 

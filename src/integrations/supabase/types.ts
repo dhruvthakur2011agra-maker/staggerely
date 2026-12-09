@@ -121,6 +121,7 @@ export type Database = {
       customer_services: {
         Row: {
           cancel: boolean
+          custom_comments: boolean
           id: string
           max_qty: number
           min_qty: number
@@ -132,6 +133,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           cancel?: boolean
+          custom_comments?: boolean
           id: string
           max_qty: number
           min_qty: number
@@ -142,6 +144,7 @@ export type Database = {
         }
         Update: {
           cancel?: boolean
+          custom_comments?: boolean
           id?: string
           max_qty?: number
           min_qty?: number
@@ -281,10 +284,50 @@ export type Database = {
         }
         Relationships: []
       }
+      reel_preflights: {
+        Row: {
+          actor_run_id: string | null
+          created_at: string
+          dataset_id: string | null
+          id: string
+          link: string
+          snapshot: Json | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_run_id?: string | null
+          created_at?: string
+          dataset_id?: string | null
+          id?: string
+          link: string
+          snapshot?: Json | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          actor_run_id?: string | null
+          created_at?: string
+          dataset_id?: string | null
+          id?: string
+          link?: string
+          snapshot?: Json | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       runs: {
         Row: {
           attempts: number
           claimed_at: string | null
+          comments: string | null
+          dispatch_panel_id: string | null
+          dispatch_service_id: string | null
           error: string | null
           id: string
           metric_id: string
@@ -305,6 +348,9 @@ export type Database = {
         Insert: {
           attempts?: number
           claimed_at?: string | null
+          comments?: string | null
+          dispatch_panel_id?: string | null
+          dispatch_service_id?: string | null
           error?: string | null
           id?: string
           metric_id: string
@@ -324,6 +370,9 @@ export type Database = {
         Update: {
           attempts?: number
           claimed_at?: string | null
+          comments?: string | null
+          dispatch_panel_id?: string | null
+          dispatch_service_id?: string | null
           error?: string | null
           id?: string
           metric_id?: string
@@ -357,6 +406,40 @@ export type Database = {
           },
         ]
       }
+      service_pool_members: {
+        Row: {
+          position: number
+          retail_service_id: string
+          wholesale_service_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          position: number
+          retail_service_id: string
+          wholesale_service_id: string
+        }
+        Update: {
+          position?: number
+          retail_service_id?: string
+          wholesale_service_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "service_pool_members_retail_service_id_fkey"
+            columns: ["retail_service_id"]
+            isOneToOne: false
+            referencedRelation: "panel_services"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "service_pool_members_wholesale_service_id_fkey"
+            columns: ["wholesale_service_id"]
+            isOneToOne: false
+            referencedRelation: "panel_services"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       task_metrics: {
         Row: {
           gap_variance: number
@@ -367,6 +450,7 @@ export type Database = {
           min_qty: number
           panel_id: string
           qty_variance: number
+          retail_service_id: string | null
           runs_requested: number
           sell_rate: number | null
           service_id: string
@@ -385,6 +469,7 @@ export type Database = {
           min_qty: number
           panel_id: string
           qty_variance?: number
+          retail_service_id?: string | null
           runs_requested: number
           sell_rate?: number | null
           service_id: string
@@ -402,6 +487,7 @@ export type Database = {
           min_qty?: number
           panel_id?: string
           qty_variance?: number
+          retail_service_id?: string | null
           runs_requested?: number
           sell_rate?: number | null
           service_id?: string
@@ -420,6 +506,42 @@ export type Database = {
           },
         ]
       }
+      task_telemetry: {
+        Row: {
+          id: string
+          likes: number | null
+          observed_at: string
+          task_id: string
+          user_id: string
+          views: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          likes?: number | null
+          observed_at?: string
+          task_id: string
+          user_id: string
+          views?: number | null
+        }
+        Update: {
+          id?: string
+          likes?: number | null
+          observed_at?: string
+          task_id?: string
+          user_id?: string
+          views?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_telemetry_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           ai_review: Json | null
@@ -431,6 +553,9 @@ export type Database = {
           curve: string
           duration_minutes: number
           id: string
+          initial_count_at: string | null
+          initial_likes: number | null
+          initial_views: number | null
           layers: NonNullable<Json>
           link: string
           name: string
@@ -443,6 +568,7 @@ export type Database = {
           source: string
           start_at: string
           status: string
+          telemetry_source: string | null
           user_id: string
         }
         ComputedFields: never
@@ -456,6 +582,9 @@ export type Database = {
           curve: string
           duration_minutes: number
           id?: string
+          initial_count_at?: string | null
+          initial_likes?: number | null
+          initial_views?: number | null
           layers?: NonNullable<Json>
           link: string
           name: string
@@ -468,6 +597,7 @@ export type Database = {
           source?: string
           start_at: string
           status?: string
+          telemetry_source?: string | null
           user_id: string
         }
         Update: {
@@ -480,6 +610,9 @@ export type Database = {
           curve?: string
           duration_minutes?: number
           id?: string
+          initial_count_at?: string | null
+          initial_likes?: number | null
+          initial_views?: number | null
           layers?: NonNullable<Json>
           link?: string
           name?: string
@@ -492,7 +625,30 @@ export type Database = {
           source?: string
           start_at?: string
           status?: string
+          telemetry_source?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      user_integrations: {
+        Row: {
+          token_ciphertext: string
+          token_last4: string
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          token_ciphertext: string
+          token_last4: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          token_ciphertext?: string
+          token_last4?: string
+          user_id?: string
+          verified_at?: string
         }
         Relationships: []
       }
@@ -630,11 +786,18 @@ export type Database = {
         Args: { _actor_id: string; _enabled: boolean; _target_id: string }
         Returns: boolean
       }
+      admin_set_service_pool: {
+        Args: { _actor_id: string; _members: string[]; _retail_id: string }
+        Returns: undefined
+      }
       claim_due_runs: {
         Args: { lookahead_seconds: number; max_rows: number }
         Returns: {
           attempts: number
           claimed_at: string | null
+          comments: string | null
+          dispatch_panel_id: string | null
+          dispatch_service_id: string | null
           error: string | null
           id: string
           metric_id: string
@@ -658,6 +821,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_reel_preflight: {
+        Args: { _link: string; _user_id: string }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -670,6 +837,7 @@ export type Database = {
         Returns: number
       }
       refund_task_unsent: { Args: { _task_id: string }; Returns: number }
+      service_engagement: { Args: { _name: string }; Returns: string }
       wallet_apply: {
         Args: {
           _actor_id?: string

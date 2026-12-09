@@ -11,6 +11,7 @@ export type CustomerService = {
   max_qty: number;
   refill: boolean;
   cancel: boolean;
+  custom_comments?: boolean;
 };
 export function servicesForPlatform(
   services: CustomerService[],
@@ -30,7 +31,7 @@ export const customerCatalogOptions = queryOptions({
     for (let from = 0; ; from += 1000) {
       const { data, error } = await supabase
         .from("customer_services")
-        .select("id, platform, name, sell_rate, min_qty, max_qty, refill, cancel")
+        .select("id, platform, name, sell_rate, min_qty, max_qty, refill, cancel, custom_comments")
         .order("name")
         .order("id")
         .range(from, from + 999);

@@ -134,8 +134,8 @@ export async function getBalance(url: string, key: string) {
 export async function getServices(url: string, key: string): Promise<PanelService[]> {
   return parseServices(await call(url, key, { action: "services" }, 30000));
 }
-export async function addOrder(url: string, key: string, service: string, link: string, quantity: number) {
-  return parseOrderId(await call(url, key, { action: "add", service, link, quantity: String(quantity) }, 15000));
+export async function addOrder(url: string, key: string, service: string, link: string, quantity: number, comments?: string) {
+  return parseOrderId(await call(url, key, { action: "add", service, link, quantity: String(quantity), ...(comments ? { comments } : {}) }, 15000));
 }
 export async function getStatuses(url: string, key: string, orders: string[]) {
   const j = unwrap(await call(url, key, { action: "status", orders: orders.join(",") }));

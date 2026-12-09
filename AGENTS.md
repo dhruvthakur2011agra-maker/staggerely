@@ -74,3 +74,10 @@ Common findings:
 - Signed-in roles cannot select panels.api_key_ciphertext; client queries list panel columns, never select("*").
 - wallet_transactions is append-only by trigger; correct mistakes with a new adjustment row.
 - Never create a test account while no admin exists: the first sign-up takes the admin role.
+
+- Configure retail delivery pools through admin_set_service_pool; its serialized validation enforces platform, engagement, type and batch limits so alternation cannot send the wrong service.
+- Record dispatch_panel_id on accepted runs and use it for status polling; a fallback may use a different provider from the original metric.
+- Keep customer delivery reads on delivery.functions DTOs and safe column grants; raw provider IDs, errors and log details remain admin-only.
+- Per-customer Apify BYOK uses encrypted user_integrations, claim_reel_preflight and bounded cached Actor jobs; unique claims prevent duplicate paid lookups and integration failures never block delivery.
+- Lock only a fresh server-owned reel snapshot during placement; platform counts include organic activity and provider acceptance is never reported as fulfillment.
+- Split order presentation into OrderSections and TaskSchedule while mutations stay in the owning route; this keeps the screens below the source size limit without altering workflow.

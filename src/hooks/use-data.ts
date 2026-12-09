@@ -1,3 +1,5 @@
+import { useServerFn } from "@tanstack/react-start";
+import { getTaskDelivery, getDeliveryLogs } from "@/lib/delivery.functions";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -83,55 +85,30 @@ export const useTasks = () =>
     refetchInterval: 30000,
   });
 
-export const useTask = (id: string) =>
-  useQuery({
+export const useTask = (id: string) => {
+  const get = useServerFn(getTaskDelivery);
+  return useQuery({
     queryKey: qk.task(id),
-    queryFn: async () => {
-      const { data: task, error } = await supabase
-        .from("tasks")
-        .select("*")
-        .eq("id", id)
-        .maybeSingle();
-      if (error) throw new Error(error.message);
-      if (!task) return null;
-      const [metrics, runs] = await Promise.all([
-        must(supabase.from("task_metrics").select("*").eq("task_id", id)),
-        must(supabase.from("runs").select("*").eq("task_id", id).order("planned_at").limit(5000)),
-      ]);
-      return { task, metrics, runs };
-    },
+    queryFn: () => get({ data: { id } }),
     refetchInterval: 15000,
   });
-
-export const useLogs = (level: string) =>
-  useQuery({
+};
+export const useLogs = (level: string) => {
+  const get = useServerFn(getDeliveryLogs);
+  return useQuery({
     queryKey: qk.logs(level),
-    queryFn: () => {
-      let q = supabase
-        .from("activity_log")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(300);
-      if (level !== "all") q = q.eq("level", level);
-      return must(q);
-    },
+    queryFn: () => get({ data: { level } }),
     refetchInterval: 20000,
   });
-
-export const useNotifications = () =>
-  useQuery({
+};
+export const useNotifications = () => {
+  const get = useServerFn(getDeliveryLogs);
+  return useQuery({
     queryKey: qk.notifications,
-    queryFn: () =>
-      must(
-        supabase
-          .from("activity_log")
-          .select("*")
-          .eq("notify", true)
-          .order("created_at", { ascending: false })
-          .limit(30),
-      ),
+    queryFn: () => get({ data: { notifications: true } }),
     refetchInterval: 30000,
   });
+};
 
 export const DEFAULT_SETTINGS = {
   timezone: "UTC",

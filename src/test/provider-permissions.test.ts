@@ -18,6 +18,7 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: mocks.from } }));
 import { addPanel, testPanel, syncPanel, deletePanel } from "@/lib/panels.functions";
+import { resolveRun } from "@/lib/tasks.functions";
 import { invokeHandler } from "./invoke";
 const context = { userId: "10000000-0000-4000-8000-000000000001", supabase: { rpc: mocks.role } };
 beforeEach(() => {
@@ -30,10 +31,9 @@ describe("provider access is reserved for administrators", () => {
     ["test", testPanel, { panelId: context.userId }],
     ["sync", syncPanel, { panelId: context.userId }],
     ["delete", deletePanel, { panelId: context.userId }],
+    ["resolve run", resolveRun, { runId: context.userId, action: "mark_sent" }],
   ])("blocks normal customers from provider %s", async (_label, fn, data) => {
-    await expect(invokeHandler(fn, { data, context })).rejects.toThrow(
-      "Admin access required",
-    );
+    await expect(invokeHandler(fn, { data, context })).rejects.toThrow("Admin access required");
     expect(mocks.from).not.toHaveBeenCalled();
   });
   it("fails closed when role verification errors", async () => {

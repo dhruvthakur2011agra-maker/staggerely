@@ -96,4 +96,13 @@
 - [ ] Signed-in pages (admin, order, wallet, Copilot) not yet exercised on the new backend — do it once the owner's admin account exists.
 - [x] Cleared every Oxlint finding in the imported code; the chat input file now holds only the parts the app uses.
 - [ ] Original aurora background image was not in the zip; the home/auth background runs without it until the owner uploads it.
-- [ ] Next builds: Multi-Service Pool, then Apify BYOK / Integrations.
+- [x] Advanced Multi-Service Pool and Apify BYOK implementation — see current request below.
+
+# Advanced build — current request
+- [x] Multi-service pools, round-robin dispatch, collision failover and safe customer responses.
+- [x] Encrypted per-customer Apify connection, verification, disconnection and bounded cached pre-flight.
+- [x] Reel preview, verified initial count lock and reviewed AI custom comments.
+- [x] Delivery cockpit with planned/reported curves, countdown and recorded refunds.
+- [x] 82 tests and clean lint; public/mobile navigation and signed-out Integrations guard checked in the running app.
+- [ ] Live signed-in pool dispatch, Apify verification, AI comments and paid delivery — waiting on owner first signup, provider services and personal Apify token. No test account was created because it would take the first-admin role.
+- [x] Final typecheck/build entry clean; changes prepared for the final commit.

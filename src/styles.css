@@ -720,3 +720,7 @@ body:has(.customer-workspace) [data-slot="alert-dialog-content"] {
 .copilot-studio[data-motion="off"] *, .copilot-studio[data-motion="off"] *::after { animation-play-state: paused !important; }
 @media (max-width: 767px) { .copilot-studio { min-height: 760px; } .copilot-header { padding-inline: 12px; } .copilot-identity { width: 90px; height: 90px; } .copilot-welcome { padding-top: 44px; } }
 @media (prefers-reduced-motion: reduce) { .copilot-nav-spark, .copilot-studio *, .copilot-studio *::after { animation: none !important; transition: none !important; } .copilot-studio .copilot-starter:hover:not(:disabled) { transform: none; } }
+
+/* Delivery semantics: planned cyan, observed provider fulfillment lime. */
+.customer-workspace { --delivery-planned: #0891b2; --delivery-actual: #65a30d; }
+.optical-workspace { --delivery-planned: #22d3ee; --delivery-actual: #a3e635; }

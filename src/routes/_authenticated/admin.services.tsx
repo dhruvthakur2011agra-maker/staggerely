@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { BadgePercent, Search, Tags } from "lucide-react";
+import { ServicePoolEditor } from "@/components/app/ServicePoolEditor";
 import { PageHeader } from "@/components/app/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +21,11 @@ import { Switch } from "@/components/ui/switch";
 import { usePanels, useServices, useSettings } from "@/hooks/use-data";
 import { applyServiceMarkup, updateServiceRetail } from "@/lib/admin.functions";
 import { marginPercent, priceWithMarkup } from "@/lib/pricing";
-import { CUSTOMER_PLATFORMS, CUSTOMER_PLATFORM_IDS, type CustomerPlatformId } from "@/lib/platforms";
+import {
+  CUSTOMER_PLATFORMS,
+  CUSTOMER_PLATFORM_IDS,
+  type CustomerPlatformId,
+} from "@/lib/platforms";
 import { errMsg, fmtNum } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin/services")({
@@ -283,6 +288,7 @@ function AdminServicesPage() {
                         </p>
                       </td>
                       <td className="pr-3">
+                        <ServicePoolEditor id={service.id} name={service.name} />
                         <Input
                           className="w-52"
                           aria-label={`Customer name for ${service.name}`}
