@@ -23,7 +23,20 @@ export const CURVES: Record<CurveId, { label: string; desc: string; f: (t: numbe
   steady_climb: { label: "Steady Climb", desc: "Gradual, constant growth", f: (t) => 0.3 + 0.7 * t },
   evergreen: { label: "Evergreen", desc: "Even flow with gentle waves", f: (t) => 1 + 0.15 * Math.sin(6 * Math.PI * t) },
 };
-export const CURVE_IDS = Object.keys(CURVES) as CurveId[];
+export const CURVE_IDS = [
+  "natural_decay", "slow_burn", "fast_burn", "snowball", "trending", "viral", "delayed_discovery",
+  "algorithm_push", "second_wave", "staircase", "influencer_shoutout", "steady_climb", "evergreen",
+] as const satisfies readonly CurveId[];
+export const isCurveId = (v: unknown): v is CurveId => CURVE_IDS.some((id) => id === v);
+/** Stored curve names are trusted only after this check. */
+export function curveOf(v: string): CurveId {
+  if (!isCurveId(v)) throw new Error("Unknown delivery curve");
+  return v;
+}
+export const curveLabel = (v: string) => (isCurveId(v) ? CURVES[v].label : undefined);
+export const LAYER_IDS = ["prime_time", "weekend_boost"] as const satisfies readonly LayerId[];
+export const isLayerId = (v: unknown): v is LayerId => LAYER_IDS.some((id) => id === v);
+export const layersOf = (v: unknown): LayerId[] => (Array.isArray(v) ? v.filter(isLayerId) : []);
 export const LAYERS: Record<LayerId, { label: string; desc: string }> = {
   prime_time: { label: "Prime Time", desc: "More activity 6–11 pm in your time zone" },
   weekend_boost: { label: "Weekend Boost", desc: "About 40% more on Saturday and Sunday" },
@@ -37,7 +50,11 @@ export const METRICS: Record<MetricId, { label: string; color: string; defaultLa
   comments: { label: "Comments", color: "var(--metric-comments)", defaultLag: 30 },
   followers: { label: "Followers", color: "var(--metric-followers)", defaultLag: 0 },
 };
-export const METRIC_IDS = Object.keys(METRICS) as MetricId[];
+export const METRIC_IDS = [
+  "views", "likes", "shares", "saves", "reposts", "comments", "followers",
+] as const satisfies readonly MetricId[];
+export const isMetricId = (v: unknown): v is MetricId => METRIC_IDS.some((id) => id === v);
+export const metricOf = (v: string | null | undefined): MetricId => (isMetricId(v) ? v : "views");
 
 export function guessMetric(name: string): MetricId {
   const n = name.toLowerCase();

@@ -1,5 +1,6 @@
 // One scheduler tick: send due runs, recover stuck sends, close finished tasks, poll order status, auto-sync services.
 import { supabaseAdmin as admin } from "@/integrations/supabase/client.server";
+import type { Json } from "@/integrations/supabase/types";
 import { decryptSecret } from "./crypto.server";
 import { addOrder, getStatuses, PanelError } from "./panel-api.server";
 
@@ -16,8 +17,8 @@ async function panelCreds(panelId: string) {
   return v;
 }
 
-async function log(userId: string, taskId: string | null, runId: string | null, level: string, kind: string, message: string, notify = false, detail?: unknown) {
-  await admin.from("activity_log").insert({ user_id: userId, task_id: taskId, run_id: runId, level, kind, message, notify, ...(detail ? { detail: detail as never } : {}) });
+async function log(userId: string, taskId: string | null, runId: string | null, level: string, kind: string, message: string, notify = false, detail?: Json) {
+  await admin.from("activity_log").insert({ user_id: userId, task_id: taskId, run_id: runId, level, kind, message, notify, ...(detail ? { detail } : {}) });
 }
 
 async function pauseTask(taskId: string, userId: string, reason: string) {
@@ -106,7 +107,7 @@ async function pollStatuses() {
     .limit(100);
   const byPanel = new Map<string, { id: string; order: string }[]>();
   for (const r of rows ?? []) {
-    const pid = (r.task_metrics as unknown as { panel_id: string }).panel_id;
+    const pid = r.task_metrics.panel_id;
     const arr = byPanel.get(pid) ?? [];
     arr.push({ id: r.id, order: r.panel_order_id ?? "" });
     byPanel.set(pid, arr);

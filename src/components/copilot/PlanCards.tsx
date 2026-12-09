@@ -7,8 +7,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CURVES, METRICS, type CurveId } from "@/lib/curves";
 import { STUDIO_CURVES, autoRuns, orderPrice, rulePlan } from "@/lib/order-plan";
-import { encodeQty, type CopilotPlan, type TierId } from "@/lib/copilot-plan";
-import { platformById, type CustomerPlatformId } from "@/lib/platforms";
+import { asStudioCurve, encodeQty, type CopilotPlan, type TierId } from "@/lib/copilot-plan";
+import { CUSTOMER_PLATFORM_IDS, platformById } from "@/lib/platforms";
 import { fmtMoney } from "@/lib/money";
 import { fmtNum } from "@/lib/format";
 import { CurveSpark } from "@/components/app/Charts";
@@ -24,9 +24,11 @@ export function PlanCards({ plan }: { plan: CopilotPlan }) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [edit, setEdit] = useState(false);
   const [startMs] = useState(() => Math.ceil((Date.now() + 120000) / 60000) * 60000);
-  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const tz = new Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const selected = plan.tiers.find((t) => t.id === tier) ?? plan.tiers[0];
   const curve = customCurve ?? selected?.curve ?? "natural_decay";
+  const platformId = CUSTOMER_PLATFORM_IDS.find((id) => id === plan.platform);
+  const studioCurve = asStudioCurve(curve);
   const lines = selected?.lines.map((l) => ({ ...l, quantity: quantities[l.metric] ?? l.quantity })) ?? [];
   const priced = selected?.price !== null && lines.every((l) => l.rate !== null);
   const price = priced ? orderPrice(lines.map((l) => ({ quantity: l.quantity, sellRate: l.rate ?? 0 }))) : null;
@@ -71,7 +73,7 @@ export function PlanCards({ plan }: { plan: CopilotPlan }) {
       {edit && <div className="grid gap-3 sm:grid-cols-2">{lines.map((l) => <label key={l.metric} className="grid gap-1.5 text-xs font-medium">{METRICS[l.metric].label}<Input type="number" aria-label={`Plan ${METRICS[l.metric].label}`} min={l.min} max={l.max * 200} value={l.quantity} onChange={(e) => setQuantities((p) => ({ ...p, [l.metric]: Math.max(0, Math.round(Number(e.target.value))) }))} /><span className="font-normal text-muted-foreground">Min {fmtNum(l.min)} · max {fmtNum(l.max)} per run</span></label>)}</div>}
       {plan.missing.length > 0 && <p className="text-xs text-muted-foreground">Not available yet: {plan.missing.map((m) => METRICS[m].label.toLowerCase()).join(", ")}. They are not included in the price.</p>}
       {(preview.error || invalid) && <p className="text-xs text-destructive">{invalid ? "Keep quantities within the service limits." : preview.error}</p>}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4"><div><p className="text-xs text-muted-foreground">Estimated total</p><p className="mt-1 text-xl font-semibold">{price === null ? "Not available yet" : fmtMoney(price)}</p></div><Button disabled={price === null || invalid || !!preview.error} onClick={() => void navigate({ to: "/order", search: { platform: plan.platform as CustomerPlatformId, link: plan.link, qty: encodeQty(lines), hours, curve: curve as (typeof STUDIO_CURVES)[number], campaign: `${platformById(plan.platform).name} · ${selected?.label ?? "Campaign"}` } })}>Apply to order <ArrowUpRight /></Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-4"><div><p className="text-xs text-muted-foreground">Estimated total</p><p className="mt-1 text-xl font-semibold">{price === null ? "Not available yet" : fmtMoney(price)}</p></div><Button disabled={price === null || invalid || !!preview.error} onClick={() => void navigate({ to: "/order", search: { ...(platformId ? { platform: platformId } : {}), link: plan.link, qty: encodeQty(lines), hours, ...(studioCurve ? { curve: studioCurve } : {}), campaign: `${platformById(plan.platform).name} · ${selected?.label ?? "Campaign"}` } })}>Apply to order <ArrowUpRight /></Button></div>
       <p className="text-[11px] text-muted-foreground">Natural-looking pacing is not a promise of real audiences or guaranteed reach. Final services, price and runs are reviewed before payment.</p>
     </div>
   );

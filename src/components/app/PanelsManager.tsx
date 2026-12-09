@@ -59,8 +59,8 @@ export function PanelsManager({ admin = false }: { admin?: boolean }) {
   const test = useServerFn(testPanel);
   const sync = useServerFn(syncPanel);
   const del = useServerFn(deletePanel);
-  const testM = useMutation({ mutationFn: (id: string) => test({ data: { panelId: id } }), onSuccess: (r) => { void qc.invalidateQueries({ queryKey: qk.panels }); r.ok ? toast.success(`Connection OK · ${r.services} services`) : toast.error(r.error); }, onError: (e) => toast.error(errMsg(e)) });
-  const syncM = useMutation({ mutationFn: (id: string) => sync({ data: { panelId: id } }), onSuccess: (r) => { void qc.invalidateQueries({ queryKey: qk.panels }); void qc.invalidateQueries({ queryKey: ["services"] }); r.ok ? toast.success(`Synced ${r.count} services`) : toast.error(r.error); }, onError: (e) => toast.error(errMsg(e)) });
+  const testM = useMutation({ mutationFn: (id: string) => test({ data: { panelId: id } }), onSuccess: (r) => { void qc.invalidateQueries({ queryKey: qk.panels }); if (r.ok) toast.success(`Connection OK · ${r.services} services`); else toast.error(r.error); }, onError: (e) => toast.error(errMsg(e)) });
+  const syncM = useMutation({ mutationFn: (id: string) => sync({ data: { panelId: id } }), onSuccess: (r) => { void qc.invalidateQueries({ queryKey: qk.panels }); void qc.invalidateQueries({ queryKey: ["services"] }); if (r.ok) toast.success(`Synced ${r.count} services`); else toast.error(r.error); }, onError: (e) => toast.error(errMsg(e)) });
   const delM = useMutation({ mutationFn: (id: string) => del({ data: { panelId: id } }), onSuccess: () => { void qc.invalidateQueries({ queryKey: qk.panels }); toast.success("Panel removed"); }, onError: (e) => toast.error(errMsg(e)) });
   const showForm = adding || (!isLoading && (panels?.length ?? 0) === 0);
 

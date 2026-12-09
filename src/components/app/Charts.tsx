@@ -1,3 +1,4 @@
+import { useNow } from "@/hooks/use-now";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CURVES, METRICS, cumulativeAt, type CurveId, type MetricId } from "@/lib/curves";
 import { fmtNum, fmtTime } from "@/lib/format";
@@ -19,7 +20,7 @@ export type ChartMetric = { metric: MetricId; total: number; runs: ChartRun[] };
 
 export function MetricSmallMultiples({ metrics, startMs, endMs, tz }: { metrics: ChartMetric[]; startMs: number; endMs: number; tz: string }) {
   const N = 120;
-  const now = Date.now();
+  const now = useNow();
   return (
     <div className="grid grid-cols-2 gap-4 xl:grid-cols-3">
       {metrics.map((m) => {

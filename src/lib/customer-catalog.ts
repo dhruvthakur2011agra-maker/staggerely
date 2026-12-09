@@ -36,7 +36,7 @@ export const customerCatalogOptions = queryOptions({
         .range(from, from + 999);
       if (error) throw new Error("Unable to load services. Please try again.");
       services.push(
-        ...data.map((service) => ({ ...service, sell_rate: Number(service.sell_rate) })),
+        ...data,
       );
       if (data.length < 1000) return services;
     }

@@ -17,7 +17,8 @@ async function must<T>(
 ): Promise<T> {
   const { data, error } = await p;
   if (error) throw new Error(error.message);
-  return data as T;
+  if (data === null) throw new Error("No data was returned");
+  return data;
 }
 
 const PANEL_COLS =
@@ -146,11 +147,12 @@ export const useSettings = () =>
   useQuery({
     queryKey: qk.settings,
     queryFn: async () => {
-      const row = await must(supabase.from("user_settings").select("*").maybeSingle());
+      const { data: row, error } = await supabase.from("user_settings").select("*").maybeSingle();
+      if (error) throw new Error(error.message);
       return (
         row ?? {
           ...DEFAULT_SETTINGS,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+          timezone: new Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
         }
       );
     },
@@ -240,7 +242,7 @@ export const useWallet = () =>
         .maybeSingle();
       if (error) throw new Error(error.message);
       return {
-        balance: Number(row?.balance ?? 0),
+        balance: row?.balance ?? 0,
         suspended: row?.is_suspended ?? false,
         pro: row?.is_pro ?? false,
       };

@@ -2,7 +2,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import type { UIMessage } from "ai";
 import { supabase } from "@/integrations/supabase/client";
-import type { CopilotPlan } from "./copilot-plan";
+import { readStoredParts, type CopilotPlan } from "./copilot-plan";
 
 export type CopilotMessage = UIMessage<never, { plan: CopilotPlan }>;
 
@@ -25,7 +25,13 @@ export const copilotMessagesOptions = (threadId: string) =>
       ]);
       if (error) throw new Error("Unable to load this chat. Please try again.");
       if (!thread) return null;
-      return data.map((m) => ({ id: m.id, role: m.role === "assistant" ? "assistant" : "user", parts: m.parts }) as CopilotMessage);
+      return data.map((m): CopilotMessage => ({
+        id: m.id,
+        role: m.role === "assistant" ? "assistant" : "user",
+        parts: readStoredParts(m.parts).map((part) =>
+          part.type === "text" ? { type: "text" as const, text: part.text } : { type: "data-plan" as const, data: part.data },
+        ),
+      }));
     },
     staleTime: Infinity,
     gcTime: 0,

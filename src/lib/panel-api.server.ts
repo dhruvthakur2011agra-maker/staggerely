@@ -1,3 +1,4 @@
+import { isRecord, scalarText } from "./guards";
 // Universal SMM panel API client. Works with the standard SMM API (v1, v2, v3 and most
 // Perfect Panel / SmartPanel style variants). A request is sent as form POST first; if the
 // panel does not understand it (404/405, HTML, "Incorrect request"), JSON POST and then GET
@@ -26,8 +27,8 @@ export function normalizeApiUrl(raw: string) {
 class NotUnderstood extends Error {}
 
 function errorText(json: unknown): string | null {
-  if (!json || typeof json !== "object" || Array.isArray(json)) return null;
-  const o = json as Record<string, unknown>;
+  if (!isRecord(json)) return null;
+  const o = json;
   const e = o["error"] ?? o["errors"] ?? (o["status"] === "error" || o["success"] === false ? o["message"] ?? "Request failed" : undefined);
   if (e === undefined || e === null || e === false || e === "") return null;
   return typeof e === "string" ? e : JSON.stringify(e);
@@ -80,8 +81,8 @@ const num = (v: unknown) => { const n = Number(typeof v === "string" ? v.replace
 /** Unwraps {data: ...} / {result: ...} / {response: ...} envelopes. */
 function unwrap(j: unknown): unknown {
   let cur = j;
-  for (let i = 0; i < 3 && cur && typeof cur === "object" && !Array.isArray(cur); i++) {
-    const o = cur as Record<string, unknown>;
+  for (let i = 0; i < 3 && isRecord(cur); i++) {
+    const o: Record<string, unknown> = cur;
     const inner = o["data"] ?? o["result"] ?? o["response"];
     if (inner === undefined || inner === null) break;
     cur = inner;
@@ -90,28 +91,29 @@ function unwrap(j: unknown): unknown {
 }
 
 export function parseBalance(j: unknown) {
-  const o = (unwrap(j) ?? {}) as Record<string, unknown>;
+  const u = unwrap(j);
+  const o: Record<string, unknown> = isRecord(u) ? u : {};
   return { balance: num(o["balance"] ?? o["funds"] ?? o["amount"]), currency: typeof o["currency"] === "string" ? o["currency"] : "" };
 }
 
 export function parseServices(j: unknown): PanelService[] {
   let list = unwrap(j);
-  if (list && typeof list === "object" && !Array.isArray(list)) {
-    const o = list as Record<string, unknown>;
+  if (isRecord(list)) {
+    const o: Record<string, unknown> = list;
     const inner = o["services"] ?? o["items"];
-    list = Array.isArray(inner) ? inner : Object.entries(o).map(([k, v]) => (v && typeof v === "object" ? { service: k, ...(v as object) } : null)).filter(Boolean);
+    list = Array.isArray(inner) ? inner : Object.entries(o).map(([k, v]) => (v && typeof v === "object" ? { service: k, ...v } : null)).filter(Boolean);
   }
   if (!Array.isArray(list)) throw new PanelError("Services list was not in a recognised format", "rejected");
   return list.flatMap((raw) => {
-    if (!raw || typeof raw !== "object") return [];
-    const s = raw as Record<string, unknown>;
-    const id = s["service"] ?? s["id"] ?? s["service_id"];
-    if (id === undefined || id === null || id === "") return [];
+    if (!isRecord(raw)) return [];
+    const s = raw;
+    const id = scalarText(s["service"] ?? s["id"] ?? s["service_id"]);
+    if (id === "") return [];
     const rate = num(s["rate"] ?? s["price"]);
     const min = num(s["min"]); const max = num(s["max"]);
     return [{
-      service: String(id), name: String(s["name"] ?? `Service ${id}`), category: String(s["category"] ?? "Other"),
-      type: s["type"] ? String(s["type"]) : null, rate: Number.isFinite(rate) ? rate : 0,
+      service: id, name: scalarText(s["name"], `Service ${id}`), category: scalarText(s["category"], "Other"),
+      type: scalarText(s["type"]) || null, rate: Number.isFinite(rate) ? rate : 0,
       min: Math.max(1, Number.isFinite(min) ? min : 1), max: Number.isFinite(max) && max > 0 ? max : 1000000,
       refill: truthy(s["refill"]), cancel: truthy(s["cancel"]),
     }];
@@ -119,10 +121,11 @@ export function parseServices(j: unknown): PanelService[] {
 }
 
 export function parseOrderId(j: unknown) {
-  const o = (unwrap(j) ?? {}) as Record<string, unknown>;
-  const id = o["order"] ?? o["order_id"] ?? o["id"];
-  if (id === undefined || id === null || id === "") throw new PanelError("Panel did not return an order id", "unknown");
-  return String(id);
+  const u = unwrap(j);
+  const o: Record<string, unknown> = isRecord(u) ? u : {};
+  const id = scalarText(o["order"] ?? o["order_id"] ?? o["id"]);
+  if (id === "") throw new PanelError("Panel did not return an order id", "unknown");
+  return id;
 }
 
 export async function getBalance(url: string, key: string) {
@@ -136,5 +139,15 @@ export async function addOrder(url: string, key: string, service: string, link: 
 }
 export async function getStatuses(url: string, key: string, orders: string[]) {
   const j = unwrap(await call(url, key, { action: "status", orders: orders.join(",") }));
-  return (j ?? {}) as Record<string, { status?: string; remains?: unknown; error?: string }>;
+  const out: Record<string, { status?: string; remains?: unknown; error?: string }> = {};
+  if (!isRecord(j)) return out;
+  for (const [order, v] of Object.entries(j)) {
+    if (!isRecord(v)) continue;
+    out[order] = {
+      ...(v["status"] !== undefined && v["status"] !== null ? { status: scalarText(v["status"]) } : {}),
+      ...(v["remains"] !== undefined ? { remains: v["remains"] } : {}),
+      ...(typeof v["error"] === "string" ? { error: v["error"] } : {}),
+    };
+  }
+  return out;
 }

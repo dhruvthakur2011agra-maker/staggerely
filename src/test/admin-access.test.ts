@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ role: vi.fn(), privileged: vi.fn(), target: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => {
-    let validate: (input: unknown) => unknown = (input) => input;
+    let validate: ((input: unknown) => unknown) | undefined;
     const builder = {
       middleware: () => builder,
-      inputValidator: (validator: typeof validate) => { validate = validator; return builder; },
-      handler: (handler: (input: unknown) => unknown) => (input: { data: unknown; context: unknown }) => handler({ ...input, data: validate(input.data) }),
+      inputValidator: (validator: (input: unknown) => unknown) => { validate = validator; return builder; },
+      handler: (handler: (input: unknown) => unknown) => (input: { data: unknown; context: unknown }) => handler({ ...input, data: validate ? validate(input.data) : input.data }),
     };
     return builder;
   },
@@ -15,10 +15,10 @@ vi.mock("@tanstack/react-start", () => ({
 vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: mocks.privileged, auth: { admin: { getUserById: mocks.target } } } }));
 import { setAdminAccess } from "@/lib/admin.functions";
+import { invokeHandler } from "./invoke";
 const actor = "10000000-0000-4000-8000-000000000001";
 const target = "10000000-0000-4000-8000-000000000002";
-const invoke = setAdminAccess as unknown as (input: { data: { userId: string; enabled: boolean }; context: { userId: string; supabase: { rpc: typeof mocks.role } } }) => Promise<{ changed: boolean }>;
-const change = (userId = target, enabled = true) => invoke({ data: { userId, enabled }, context: { userId: actor, supabase: { rpc: mocks.role } } });
+const change = (userId = target, enabled = true) => invokeHandler(setAdminAccess, { data: { userId, enabled }, context: { userId: actor, supabase: { rpc: mocks.role } } });
 
 beforeEach(() => {
   vi.clearAllMocks();

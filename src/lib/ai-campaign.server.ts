@@ -1,8 +1,15 @@
+import { z } from "zod";
 import { streamResponse } from "@lovable.dev/ai-gateway";
 import { CURVES, type CurveId, type MetricId } from "./curves";
 import { STUDIO_CURVES, TYPICAL_RATIO } from "./order-plan";
 
 type Line = { metric: MetricId; total: number; min: number; max: number };
+// Numbers the model sends as text are read as numbers; anything unreadable becomes 0 so the caller's fallbacks apply.
+const aiCampaignSchema = z.object({
+  curve: z.unknown(),
+  note: z.unknown(),
+  metrics: z.array(z.object({ metric: z.string().catch(""), runs: z.coerce.number().catch(0), quantity: z.coerce.number().catch(0) })),
+});
 export type AiCampaign = { curve: CurveId; note: string; metrics: { metric: string; runs: number; quantity: number }[] };
 
 /** Asks the model for a delivery curve, run counts and engagement quantities. Returns null on any failure. */
@@ -46,10 +53,12 @@ Pick the one curve that fits best. For every requested metric return how many ru
     for await (const ev of stream) {
       if (ev.type === "response.output_text.delta") text += ev.delta;
     }
-    const parsed = JSON.parse(text) as Partial<AiCampaign>;
-    const curve = STUDIO_CURVES.find((c) => c === parsed.curve);
-    if (!curve || !Array.isArray(parsed.metrics)) return null;
-    return { curve, note: typeof parsed.note === "string" ? parsed.note.slice(0, 300) : "", metrics: parsed.metrics };
+    const raw: unknown = JSON.parse(text);
+    const parsed = aiCampaignSchema.safeParse(raw);
+    if (!parsed.success) return null;
+    const curve = STUDIO_CURVES.find((c) => c === parsed.data.curve);
+    if (!curve) return null;
+    return { curve, note: typeof parsed.data.note === "string" ? parsed.data.note.slice(0, 300) : "", metrics: parsed.data.metrics };
   } catch (e) {
     console.error("AI campaign planner failed, using rule-based plan", e);
     return null;

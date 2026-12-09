@@ -26,12 +26,11 @@ export const adminAdjustWallet = createServerFn({ method: "POST" })
       _amount: data.amount,
       _kind: "adjustment",
       _note: data.note,
-      _task_id: null as unknown as string,
       _actor_id: context.userId,
     });
     if (error)
       throw new Error(/insufficient/i.test(error.message) ? "The balance cannot go below zero" : "Could not change the balance");
-    return { balance: Number(balance) };
+    return { balance };
   });
 
 export const adminSetCustomerFlags = createServerFn({ method: "POST" })
@@ -80,7 +79,7 @@ export const adminCustomerDetail = createServerFn({ method: "POST" })
     ]);
     if (tx.error || orders.error) throw new Error("Unable to load this account");
     return {
-      transactions: tx.data.map((t) => ({ ...t, amount: Number(t.amount), balance_after: Number(t.balance_after) })),
-      orders: orders.data.map((o) => ({ ...o, price: o.price === null ? null : Number(o.price) })),
+      transactions: tx.data,
+      orders: orders.data,
     };
   });

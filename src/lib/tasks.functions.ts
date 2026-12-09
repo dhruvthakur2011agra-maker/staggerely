@@ -11,9 +11,10 @@ import {
   type LayerId,
 } from "./curves";
 import { hasCurrentAiReview } from "./campaign-review";
+import { curveOf, layersOf } from "./curves";
 
 const metricInput = z.object({
-  metric: z.enum(METRIC_IDS as [string, ...string[]]),
+  metric: z.enum(METRIC_IDS),
   panelId: z.string().uuid(),
   serviceId: z.string().trim().min(1).max(40),
   total: z.number().int().min(1).max(100_000_000),
@@ -31,7 +32,7 @@ const draftInput = z.object({
     .int()
     .min(10)
     .max(60 * 24 * 60),
-  curve: z.enum(CURVE_IDS as [string, ...string[]]),
+  curve: z.enum(CURVE_IDS),
   layers: z.array(z.enum(["prime_time", "weekend_boost"])).max(2),
   metrics: z.array(metricInput).min(1).max(5),
 });
@@ -201,7 +202,7 @@ export const createDraftTask = createServerFn({ method: "POST" })
       admin,
       context.userId,
       task.id,
-      { curve: data.curve as CurveId, layers: data.layers, startMs, durationMin: data.durationMin },
+      { curve: data.curve, layers: data.layers, startMs, durationMin: data.durationMin },
       true,
     );
     await admin
@@ -239,8 +240,8 @@ export const regeneratePlan = createServerFn({ method: "POST" })
       context.userId,
       t.id,
       {
-        curve: t.curve as CurveId,
-        layers: t.layers as LayerId[],
+        curve: curveOf(t.curve),
+        layers: layersOf(t.layers),
         startMs,
         durationMin: t.duration_minutes,
       },
@@ -498,7 +499,7 @@ export const saveSettings = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     try {
-      new Intl.DateTimeFormat("en-US", { timeZone: data.timezone });
+      new Intl.DateTimeFormat("en-US", { timeZone: data.timezone }).format();
     } catch {
       throw new Error("Unknown time zone");
     }

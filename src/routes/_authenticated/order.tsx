@@ -15,7 +15,7 @@ import { SUPPORT_URL } from "@/lib/support";
 import { DeliveryBars } from "@/components/order/DeliveryBars";
 import { RiskMeter } from "@/components/order/RiskMeter";
 import { RunsEditor } from "@/components/order/RunsEditor";
-import { CUSTOMER_PLATFORMS, CUSTOMER_PLATFORM_IDS, platformById, type CustomerPlatformId } from "@/lib/platforms";
+import { CUSTOMER_PLATFORM_IDS, platformById, type CustomerPlatformId } from "@/lib/platforms";
 import { customerCatalogOptions, type CustomerService } from "@/lib/customer-catalog";
 import { CURVES, METRICS, guessMetric, type CurveId, type MetricId } from "@/lib/curves";
 import { MAX_RUNS, STUDIO_CURVES, STUDIO_METRICS, TYPICAL_RATIO, autoRuns, orderPrice, patternRisk, rulePlan, type StudioRun } from "@/lib/order-plan";
@@ -74,11 +74,11 @@ function NewOrder() {
         <h1 className="mt-2 font-logo text-3xl font-semibold">New campaign</h1>
       </header>
       <nav aria-label="Platform" className="mb-6 flex gap-2 overflow-x-auto pb-2">
-        {CUSTOMER_PLATFORMS.map((p) => (
+        {CUSTOMER_PLATFORM_IDS.map((id) => ({ id, p: platformById(id) })).map(({ id, p }) => (
           <Link
             key={p.id}
             to="/order"
-            search={{ platform: p.id as CustomerPlatformId }}
+            search={{ platform: id }}
             className={`flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium ${p.id === platform ? "border-primary bg-primary text-primary-foreground" : "bg-card"}`}
           >
             <PlatformIcon platform={p} className="size-5" /> {p.name}
@@ -89,6 +89,19 @@ function NewOrder() {
     </div>
   );
 }
+
+function requireStudioCurve(curve: CurveId) {
+  const studioCurve = asStudioCurve(curve);
+  if (!studioCurve) throw new Error("Pick an audience pattern");
+  return studioCurve;
+}
+
+const step = (n: string, title: string) => (
+  <div className="mb-4 flex items-center gap-3">
+    <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{n}</span>
+    <h2 className="text-lg font-semibold">{title}</h2>
+  </div>
+);
 
 function Studio({ platform, services, initial }: { platform: CustomerPlatformId; services: CustomerService[]; initial: OrderSearch }) {
   const p = platformById(platform);
@@ -220,7 +233,7 @@ function Studio({ platform, services, initial }: { platform: CustomerPlatformId;
           link: link.trim(),
           ...(later && Number.isFinite(scheduled) ? { startAt: new Date(startMs).toISOString() } : {}),
           durationMin,
-          curve: curve as (typeof STUDIO_CURVES)[number],
+          curve: requireStudioCurve(curve),
           timezone: TZ,
           metrics: computed.map((c) => ({ metric: c.metric, serviceId: c.svc.id, runs: c.rows })),
         },
@@ -235,13 +248,6 @@ function Studio({ platform, services, initial }: { platform: CustomerPlatformId;
     },
     onError: (e) => toast.error(e.message),
   });
-
-  const step = (n: string, title: string) => (
-    <div className="mb-4 flex items-center gap-3">
-      <span className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{n}</span>
-      <h2 className="text-lg font-semibold">{title}</h2>
-    </div>
-  );
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">

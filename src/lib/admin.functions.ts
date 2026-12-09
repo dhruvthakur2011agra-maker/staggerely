@@ -98,10 +98,10 @@ export const getAdminCustomers = createServerFn({ method: "GET" })
     ]);
     if (wallets.error || spend.error || orders.error) throw new Error("Unable to load wallets");
     return users.map((user) => ({
-      balance: Number(wallets.data.find((w) => w.user_id === user.id)?.balance ?? 0),
+      balance: wallets.data.find((w) => w.user_id === user.id)?.balance ?? 0,
       suspended: wallets.data.find((w) => w.user_id === user.id)?.is_suspended ?? false,
       pro: wallets.data.find((w) => w.user_id === user.id)?.is_pro ?? false,
-      spent: Math.round(-spend.data.filter((t) => t.user_id === user.id).reduce((a, t) => a + Number(t.amount), 0) * 100) / 100,
+      spent: Math.round(-spend.data.filter((t) => t.user_id === user.id).reduce((a, t) => a + t.amount, 0) * 100) / 100,
       orders: orders.data.filter((t) => t.user_id === user.id).length,
       id: user.id,
       email: user.email ?? "No email",

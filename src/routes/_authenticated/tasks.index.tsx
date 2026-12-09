@@ -1,3 +1,4 @@
+import { curveLabel, metricOf } from "@/lib/curves";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { PageHeader } from "@/components/app/PageHeader";
 import { StatusBadge } from "@/components/app/StatusBadge";
@@ -5,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Progress } from "@/components/ui/progress";
 import { useTasks } from "@/hooks/use-data";
-import { CURVES, METRICS, type CurveId, type MetricId } from "@/lib/curves";
+import { METRICS } from "@/lib/curves";
 import { ago, fmtDuration, fmtNum } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/tasks/")({
@@ -32,8 +33,8 @@ function TasksPage() {
                   <tr key={t.id} className="border-b last:border-0 hover:bg-muted/40">
                     <td className="px-4 py-3"><Link to="/tasks/$taskId" params={{ taskId: t.id }} className="font-semibold hover:underline">{t.name}</Link></td>
                     <td><StatusBadge status={t.status} /></td>
-                    <td><span className="flex flex-wrap gap-2">{t.task_metrics.map((m) => <span key={m.id} className="num flex items-center gap-1 text-xs"><span className="size-2 rounded-full" style={{ background: METRICS[m.metric as MetricId].color }} />{fmtNum(m.total)}</span>)}</span></td>
-                    <td>{CURVES[t.curve as CurveId]?.label}</td>
+                    <td><span className="flex flex-wrap gap-2">{t.task_metrics.map((m) => <span key={m.id} className="num flex items-center gap-1 text-xs"><span className="size-2 rounded-full" style={{ background: METRICS[metricOf(m.metric)].color }} />{fmtNum(m.total)}</span>)}</span></td>
+                    <td>{curveLabel(t.curve)}</td>
                     <td className="num">{fmtDuration(t.duration_minutes)}</td>
                     <td><div className="flex items-center gap-2"><Progress value={runs.length ? (sent / runs.length) * 100 : 0} className="h-1.5" /><span className="num text-xs text-muted-foreground">{sent}/{runs.length}</span></div></td>
                     <td className="pr-4 text-muted-foreground">{ago(t.created_at)}</td>

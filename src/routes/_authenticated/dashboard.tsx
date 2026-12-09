@@ -1,3 +1,4 @@
+import { useNow } from "@/hooks/use-now";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -57,7 +58,8 @@ function Dashboard() {
   const { data: alerts = [] } = useNotifications();
   const [days, setDays] = useState(7);
   const [series, setSeries] = useState<"orders" | "volume">("orders");
-  const now = Date.now();
+  const now = useNow(60000);
+  const hourNow = Math.floor(now / 3600000) * 3600000;
   const active = tasks.filter((t) => t.status === "running" && Date.parse(t.start_at) <= now);
   const queued = tasks.filter(
     (t) => t.status === "draft" || (t.status === "running" && Date.parse(t.start_at) > now),
@@ -67,7 +69,7 @@ function Dashboard() {
     t.runs?.some((r) => r.status === "failed" || r.status === "unknown"),
   );
   const live = tasks.filter((t) => t.status === "running" || t.status === "paused");
-  const since = useMemo(() => new Date(Date.now() - days * 86400000).toISOString(), [days]);
+  const since = useMemo(() => new Date(hourNow - days * 86400000).toISOString(), [days, hourNow]);
   const { data: sentRuns = [] } = useQuery({
     queryKey: ["customer-growth", since],
     queryFn: async () => {
@@ -90,7 +92,7 @@ function Dashboard() {
   const chart = useMemo(() => {
     const step = days === 1 ? 3600000 : 86400000;
     const n = days === 1 ? 24 : days;
-    const end = days === 1 ? Math.ceil(Date.now() / step) * step : new Date().setHours(24, 0, 0, 0);
+    const end = days === 1 ? Math.ceil(now / step) * step : new Date(now).setHours(24, 0, 0, 0);
     const buckets = Array.from({ length: n }, (_, i) => {
       const start = end - (n - i) * step;
       const d = new Date(start);
@@ -114,7 +116,7 @@ function Dashboard() {
       if (b) b.orders++;
     }
     return buckets;
-  }, [sentRuns, tasks, days]);
+  }, [sentRuns, tasks, days, now]);
   const total = chart.reduce((sum, b) => sum + b[series], 0);
   const stats = [
     { label: "Active", value: active.length, icon: Activity, tone: "text-primary", shade: "active", detail: "Running now" },

@@ -26,5 +26,5 @@ function NewChat() {
     onSuccess: (first) => { sessionStorage.setItem(FIRST_KEY, JSON.stringify(first)); void qc.invalidateQueries({ queryKey: ["copilot-threads"] }); void navigate({ to: "/copilot/$threadId", params: { threadId: first.id } }); },
     onError: (e) => toast.error(e.message),
   });
-  return <div className="flex min-h-0 min-w-0 flex-1 flex-col"><CopilotWelcome busy={create.isPending} onSend={(t) => create.mutate(t)} /><div className="mx-auto w-full max-w-3xl px-4 pb-6 sm:px-8"><CopilotComposer onSend={(t) => create.mutateAsync(t).then(() => {})} status={create.isPending ? "submitted" : "ready"} /></div></div>;
+  return <div className="flex min-h-0 min-w-0 flex-1 flex-col"><CopilotWelcome busy={create.isPending} onSend={(t) => create.mutate(t)} /><div className="mx-auto w-full max-w-3xl px-4 pb-6 sm:px-8"><CopilotComposer onSend={async (t) => { await create.mutateAsync(t); }} status={create.isPending ? "submitted" : "ready"} /></div></div>;
 }

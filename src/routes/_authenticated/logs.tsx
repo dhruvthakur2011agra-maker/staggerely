@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/guards";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/app/PageHeader";
@@ -29,13 +30,14 @@ function LogsPage() {
             <table className="w-full text-sm">
               <thead><tr className="border-b text-left text-xs text-muted-foreground"><th className="px-4 py-2 font-medium">Time</th><th className="font-medium">Level</th><th className="font-medium">Type</th><th className="font-medium">Message</th><th /></tr></thead>
               <tbody>{data.map((l) => {
-                const det = l.detail as { planned_at?: string; delay_s?: number } | null;
+                const det = isRecord(l.detail) ? l.detail : null;
+                const plannedAt = typeof det?.["planned_at"] === "string" ? det["planned_at"] : null;
                 return (
                   <tr key={l.id} className="border-b last:border-0">
                     <td className="num whitespace-nowrap px-4 py-2 text-xs text-muted-foreground">{fmtTime(l.created_at, settings?.timezone)}</td>
                     <td><span className={cn("text-xs font-semibold capitalize", l.level === "error" && "text-destructive", l.level === "warning" && "text-warning", l.level === "success" && "text-success")}>{l.level}</span></td>
                     <td className="text-xs capitalize text-muted-foreground">{l.kind}</td>
-                    <td className="py-2 pr-4">{l.message}{det?.planned_at && <span className="num block text-xs text-muted-foreground">planned {fmtTime(det.planned_at, settings?.timezone)}</span>}</td>
+                    <td className="py-2 pr-4">{l.message}{plannedAt && <span className="num block text-xs text-muted-foreground">planned {fmtTime(plannedAt, settings?.timezone)}</span>}</td>
                     <td className="pr-4 text-right">{l.task_id && <Link to="/tasks/$taskId" params={{ taskId: l.task_id }} className="text-xs font-semibold text-primary">Task</Link>}</td>
                   </tr>
                 );

@@ -94,6 +94,6 @@
 - [ ] Owner signs up first (becomes admin), then adds SMM Raja (https://www.smmraja.com/api/v2 + API key) in Admin → Providers and syncs services.
 - [ ] Old customers, orders and wallet balances — waiting on the owner's export from the previous project, or "skip".
 - [ ] Signed-in pages (admin, order, wallet, Copilot) not yet exercised on the new backend — do it once the owner's admin account exists.
-- [ ] Clear the remaining 101 Oxlint findings in the imported code (type assertions, render purity, prompt-input.tsx over 600 lines).
+- [x] Cleared every Oxlint finding in the imported code; the chat input file now holds only the parts the app uses.
 - [ ] Original aurora background image was not in the zip; the home/auth background runs without it until the owner uploads it.
 - [ ] Next builds: Multi-Service Pool, then Apify BYOK / Integrations.

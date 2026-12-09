@@ -66,11 +66,11 @@ function WalletPage() {
                 </p>
               </div>
               <div className="text-right">
-                <p className={`num text-sm font-semibold ${Number(t.amount) < 0 ? "text-destructive" : "text-primary"}`}>
-                  {Number(t.amount) > 0 ? "+" : ""}
-                  {fmtMoney(Number(t.amount))}
+                <p className={`num text-sm font-semibold ${t.amount < 0 ? "text-destructive" : "text-primary"}`}>
+                  {t.amount > 0 ? "+" : ""}
+                  {fmtMoney(t.amount)}
                 </p>
-                <p className="num text-xs text-muted-foreground">{fmtMoney(Number(t.balance_after))}</p>
+                <p className="num text-xs text-muted-foreground">{fmtMoney(t.balance_after)}</p>
               </div>
             </li>
           ))}

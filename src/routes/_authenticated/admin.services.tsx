@@ -20,7 +20,7 @@ import { Switch } from "@/components/ui/switch";
 import { usePanels, useServices, useSettings } from "@/hooks/use-data";
 import { applyServiceMarkup, updateServiceRetail } from "@/lib/admin.functions";
 import { marginPercent, priceWithMarkup } from "@/lib/pricing";
-import { CUSTOMER_PLATFORMS, type CustomerPlatformId } from "@/lib/platforms";
+import { CUSTOMER_PLATFORMS, CUSTOMER_PLATFORM_IDS, type CustomerPlatformId } from "@/lib/platforms";
 import { errMsg, fmtNum } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin/services")({
@@ -269,10 +269,7 @@ function AdminServicesPage() {
                       id: service.id,
                       sellRate: numericRate,
                       visible,
-                      platform:
-                        selectedPlatform === "unassigned"
-                          ? null
-                          : (selectedPlatform as CustomerPlatformId),
+                      platform: CUSTOMER_PLATFORM_IDS.find((id) => id === selectedPlatform) ?? null,
                       ...(customerName ? { customerName } : {}),
                     });
                   return (

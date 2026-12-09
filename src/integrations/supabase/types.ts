@@ -672,11 +672,11 @@ export type Database = {
       refund_task_unsent: { Args: { _task_id: string }; Returns: number }
       wallet_apply: {
         Args: {
-          _actor_id: string
+          _actor_id?: string
           _amount: number
           _kind: string
           _note: string
-          _task_id: string
+          _task_id?: string
           _user_id: string
         }
         Returns: number

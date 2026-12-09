@@ -1,3 +1,4 @@
+import { isRecord } from "./guards";
 import { streamResponse } from "@lovable.dev/ai-gateway";
 import { CURVES, type CurveId, type LayerId } from "./curves";
 
@@ -24,10 +25,12 @@ Return 12 intensity multipliers (one per equal time segment, between 0.5 and 1.6
     for await (const ev of stream) {
       if (ev.type === "response.output_text.delta") text += ev.delta;
     }
-    const parsed = JSON.parse(text) as { shape?: unknown; note?: unknown };
-    if (!Array.isArray(parsed.shape) || parsed.shape.length < 4) return null;
-    const shape = parsed.shape.slice(0, 24).map((x) => Math.min(1.6, Math.max(0.5, Number(x) || 1)));
-    return { shape, note: typeof parsed.note === "string" ? parsed.note.slice(0, 300) : "" };
+    const raw: unknown = JSON.parse(text);
+    const parsed = isRecord(raw) ? raw : {};
+    const rawShape: unknown = parsed["shape"];
+    if (!Array.isArray(rawShape) || rawShape.length < 4) return null;
+    const shape = rawShape.slice(0, 24).map((x) => Math.min(1.6, Math.max(0.5, Number(x) || 1)));
+    return { shape, note: typeof parsed["note"] === "string" ? parsed["note"].slice(0, 300) : "" };
   } catch (e) {
     console.error("AI planner failed, using rule-based pacing", e);
     return null;

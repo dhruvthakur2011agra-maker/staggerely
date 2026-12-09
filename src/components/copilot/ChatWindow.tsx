@@ -1,3 +1,4 @@
+import { isRecord } from "@/lib/guards";
 import { useCallback, useEffect, useRef } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
@@ -35,8 +36,8 @@ export function ChatWindow({ threadId, initialMessages }: { threadId: string; in
     const first = sessionStorage.getItem(FIRST_KEY);
     if (!first) return;
     try {
-      const pending = JSON.parse(first) as { id: string; text: string };
-      if (pending.id === threadId) { sessionStorage.removeItem(FIRST_KEY); void send(pending.text); }
+      const pending: unknown = JSON.parse(first);
+      if (isRecord(pending) && pending["id"] === threadId && typeof pending["text"] === "string") { sessionStorage.removeItem(FIRST_KEY); void send(pending["text"]); }
     } catch { sessionStorage.removeItem(FIRST_KEY); }
   }, [threadId, send]);
   const busy = status === "submitted" || status === "streaming";

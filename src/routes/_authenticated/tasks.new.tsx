@@ -1,3 +1,5 @@
+import { LAYER_IDS, metricOf } from "@/lib/curves";
+import { useNow } from "@/hooks/use-now";
 import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -111,8 +113,8 @@ function MetricRow({
             onValueChange={(v) =>
               onChange({
                 ...row,
-                metric: v as MetricId,
-                lagMin: String(METRICS[v as MetricId].defaultLag),
+                metric: metricOf(v),
+                lagMin: String(METRICS[metricOf(v)].defaultLag),
               })
             }
           >
@@ -298,8 +300,9 @@ function NewTask() {
     );
   }, [panels, items, settings]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const now = useNow();
   const durationMin = Math.round((Number(hours) || 0) * 60);
-  const startMs = startLater && startAt ? new Date(startAt).getTime() : Date.now() + 120000;
+  const startMs = startLater && startAt ? new Date(startAt).getTime() : now + 120000;
   const preview = useMemo(() => {
     try {
       return rows.flatMap((r, i) => {
@@ -335,13 +338,9 @@ function NewTask() {
 
   const problems: string[] = [];
   if (!name.trim()) problems.push("Give the task a name");
-  try {
-    new URL(link);
-  } catch {
-    problems.push("Enter the target link");
-  }
+  if (!URL.canParse(link)) problems.push("Enter the target link");
   if (durationMin < 10) problems.push("Duration must be at least 10 minutes");
-  if (startLater && (!startAt || new Date(startAt).getTime() < Date.now()))
+  if (startLater && (!startAt || new Date(startAt).getTime() < now))
     problems.push("Pick a start time in the future");
   rows.forEach((r) => {
     const info = infos[r.key];
@@ -505,7 +504,7 @@ function NewTask() {
             ))}
           </div>
           <div className="mt-3 flex gap-6">
-            {(Object.keys(LAYERS) as LayerId[]).map((l) => (
+            {LAYER_IDS.map((l) => (
               <label key={l} className="flex items-center gap-2 text-sm">
                 <Switch
                   checked={layers.includes(l)}

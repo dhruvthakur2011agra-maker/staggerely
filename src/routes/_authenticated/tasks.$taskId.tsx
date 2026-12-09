@@ -1,3 +1,5 @@
+import { curveLabel, layersOf, metricOf } from "@/lib/curves";
+import type { ReactNode } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
@@ -15,7 +17,7 @@ import { useTask, useSettings, qk } from "@/hooks/use-data";
 import { supabase } from "@/integrations/supabase/client";
 import { approveTask, regeneratePlan, reviewDraftPlan, saveRunEdits, setTaskState, resolveRun } from "@/lib/tasks.functions";
 import { getCampaignReview, hasCurrentAiReview } from "@/lib/campaign-review";
-import { CURVES, METRICS, scheduleScore, type CurveId, type MetricId } from "@/lib/curves";
+import { METRICS, scheduleScore, type MetricId } from "@/lib/curves";
 import { ago, errMsg, fmtDuration, fmtNum, fmtTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -53,10 +55,10 @@ function TaskPage() {
     const metricById = new Map(data.metrics.map((m) => [m.id, m]));
     const runs = data.runs.map((r) => {
       const e = edits[r.id];
-      return { ...r, metric: (metricById.get(r.metric_id)?.metric ?? "views") as MetricId, quantity: e?.quantity ?? r.quantity, plannedMs: e ? new Date(e.plannedAt).getTime() : Date.parse(r.planned_at) };
+      return { ...r, metric: metricOf(metricById.get(r.metric_id)?.metric), quantity: e?.quantity ?? r.quantity, plannedMs: e ? new Date(e.plannedAt).getTime() : Date.parse(r.planned_at) };
     });
     const startMs = Date.parse(data.task.start_at), endMs = startMs + data.task.duration_minutes * 60000;
-    const charts = data.metrics.map((m) => ({ metric: m.metric as MetricId, total: m.total, runs: runs.filter((r) => r.metric_id === m.id && r.status !== "cancelled" && r.status !== "skipped").map((r) => ({ plannedMs: r.plannedMs, quantity: r.quantity, sent: r.status === "sent" })) }));
+    const charts = data.metrics.map((m) => ({ metric: metricOf(m.metric), total: m.total, runs: runs.filter((r) => r.metric_id === m.id && r.status !== "cancelled" && r.status !== "skipped").map((r) => ({ plannedMs: r.plannedMs, quantity: r.quantity, sent: r.status === "sent" })) }));
     const sums = data.metrics.map((m) => ({ m, sum: runs.filter((r) => r.metric_id === m.id).reduce((a, r) => a + r.quantity, 0) }));
     const viewsMetric = data.metrics.find((m) => m.metric === "views");
     const scoreRuns = runs.filter((r) => !viewsMetric || r.metric_id === viewsMetric.id);
@@ -125,14 +127,14 @@ function TaskPage() {
           </section>
         )}
         {task.status === "paused" && <div className="flex gap-3 rounded-2xl border border-warning bg-warning/15 p-4 text-sm"><AlertTriangle className="size-4 shrink-0" /><div><p className="font-semibold">Paused</p><p>{task.pause_reason}</p>{attention.length > 0 && <p className="mt-1">Resolve the highlighted runs below, then resume. Remaining runs shift forward to keep their rhythm.</p>}</div></div>}
-        {mismatch.length > 0 && <div className="rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">{mismatch.map((s) => <p key={s.m.id}>{METRICS[s.m.metric as MetricId].label}: runs add up to {fmtNum(s.sum)}, total is {fmtNum(s.m.total)} ({s.sum > s.m.total ? "+" : ""}{fmtNum(s.sum - s.m.total)})</p>)}</div>}
+        {mismatch.length > 0 && <div className="rounded-2xl bg-destructive/10 p-4 text-sm text-destructive">{mismatch.map((s) => <p key={s.m.id}>{METRICS[metricOf(s.m.metric)].label}: runs add up to {fmtNum(s.sum)}, total is {fmtNum(s.m.total)} ({s.sum > s.m.total ? "+" : ""}{fmtNum(s.sum - s.m.total)})</p>)}</div>}
 
         <section className="grid grid-cols-4 gap-4">
-          {[["Link", <a key="l" href={task.link} target="_blank" rel="noreferrer" className="truncate text-primary">{task.link}</a>],
+          {([["Link", <a key="l" href={task.link} target="_blank" rel="noreferrer" className="truncate text-primary">{task.link}</a>],
             ["Window", <span key="w" className="num">{fmtTime(task.start_at, tz)} → {fmtTime(view.endMs, tz)} <span className="text-muted-foreground">({fmtDuration(task.duration_minutes)})</span></span>],
-            ["Curve", <span key="c">{CURVES[task.curve as CurveId]?.label ?? task.curve}{(task.layers as string[]).length ? ` + ${(task.layers as string[]).map((l) => l.replace("_", " ")).join(", ")}` : ""}</span>],
-            ["Progress", <span key="p" className="num">{sent} / {view.runs.filter((r) => r.status !== "cancelled").length} runs sent</span>]].map(([k, v]) => (
-            <div key={String(k)} className="min-w-0 rounded-2xl border bg-card p-4"><p className="text-xs font-semibold text-muted-foreground">{k}</p><div className="mt-1 truncate text-sm">{v}</div></div>
+            ["Curve", <span key="c">{curveLabel(task.curve) ?? task.curve}{layersOf(task.layers).length ? ` + ${layersOf(task.layers).map((l) => l.replace("_", " ")).join(", ")}` : ""}</span>],
+            ["Progress", <span key="p" className="num">{sent} / {view.runs.filter((r) => r.status !== "cancelled").length} runs sent</span>]] satisfies [string, ReactNode][]).map(([k, v]) => (
+            <div key={k} className="min-w-0 rounded-2xl border bg-card p-4"><p className="text-xs font-semibold text-muted-foreground">{k}</p><div className="mt-1 truncate text-sm">{v}</div></div>
           ))}
         </section>
 
@@ -154,7 +156,7 @@ function TaskPage() {
         <section className="rounded-2xl border bg-card">
           <div className="flex items-center gap-2 border-b p-4">
             <h2 className="mr-auto font-bold">Schedule</h2>
-            {(["all", ...metrics.map((m) => m.metric)] as ("all" | MetricId)[]).map((m) => (
+            {(["all", ...metrics.map((m) => metricOf(m.metric))] satisfies ("all" | MetricId)[]).map((m) => (
               <button key={m} onClick={() => setFilter(m)} className={cn("flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium", filter === m ? "border-foreground bg-foreground text-background" : "hover:bg-muted")}>
                 {m !== "all" && <span className="size-2 rounded-full" style={{ background: METRICS[m].color }} />}{m === "all" ? "All" : METRICS[m].label}
               </button>
@@ -193,7 +195,7 @@ function TaskPage() {
               </tbody>
             </table>
           </div>
-          {draft && <p className="border-t p-3 text-xs text-muted-foreground">Limits: {metrics.map((m) => `${METRICS[m.metric as MetricId].label} ${m.min_qty}–${fmtNum(m.max_qty)}`).join(" · ")}. Runs go out at the start of their planned minute.</p>}
+          {draft && <p className="border-t p-3 text-xs text-muted-foreground">Limits: {metrics.map((m) => `${METRICS[metricOf(m.metric)].label} ${m.min_qty}–${fmtNum(m.max_qty)}`).join(" · ")}. Runs go out at the start of their planned minute.</p>}
         </section>
 
         <section className="rounded-2xl border bg-card">

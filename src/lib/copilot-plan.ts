@@ -1,5 +1,6 @@
 // Client-safe rules for the AI Copilot plan cards: three tiers built from the retail catalog.
-import { guessMetric, type CurveId, type MetricId } from "./curves";
+import { z } from "zod";
+import { CURVE_IDS, METRIC_IDS, guessMetric, type CurveId, type MetricId } from "./curves";
 import { STUDIO_CURVES, STUDIO_METRICS, TYPICAL_RATIO, orderPrice } from "./order-plan";
 
 export type CatalogService = { name: string; sell_rate: number; min_qty: number; max_qty: number };
@@ -7,6 +8,40 @@ export type PlanLine = { metric: MetricId; quantity: number; rate: number | null
 export type TierId = "light" | "recommended" | "best";
 export type PlanTier = { id: TierId; label: string; blurb: string; curve: CurveId; lines: PlanLine[]; price: number | null };
 export type CopilotPlan = { platform: string; link: string; hours: number; main: MetricId; tiers: PlanTier[]; missing: MetricId[] };
+export type StoredPart = { type: "text"; text: string } | { type: "data-plan"; data: CopilotPlan };
+
+const metricSchema = z.enum(METRIC_IDS);
+const storedPartSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("text"), text: z.string() }),
+  z.object({
+    type: z.literal("data-plan"),
+    data: z.object({
+      platform: z.string(),
+      link: z.string(),
+      hours: z.number(),
+      main: metricSchema,
+      tiers: z.array(
+        z.object({
+          id: z.enum(["light", "recommended", "best"]),
+          label: z.string(),
+          blurb: z.string(),
+          curve: z.enum(CURVE_IDS),
+          lines: z.array(z.object({ metric: metricSchema, quantity: z.number(), rate: z.number().nullable(), min: z.number(), max: z.number(), price: z.number().nullable() })),
+          price: z.number().nullable(),
+        }),
+      ),
+      missing: z.array(metricSchema),
+    }),
+  }),
+]);
+/** Reads the parts saved with a chat message, dropping any that are not in the saved shape. */
+export function readStoredParts(value: unknown): StoredPart[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((part: unknown) => {
+    const parsed = storedPartSchema.safeParse(part);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
 
 /** Cheapest service per engagement type, the same pick the order page starts with. */
 export function cheapestByMetric<T extends CatalogService>(services: T[]) {

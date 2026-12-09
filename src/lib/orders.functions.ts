@@ -1,10 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { METRIC_IDS, type MetricId } from "./curves";
+import { METRIC_IDS } from "./curves";
 import { MAX_RUNS, STUDIO_CURVES, orderPrice, patternRisk, rulePlan } from "./order-plan";
 
-const metricEnum = z.enum(METRIC_IDS as [MetricId, ...MetricId[]]);
+const metricEnum = z.enum(METRIC_IDS);
 const campaignInput = z.object({
   name: z.string().trim().min(1).max(80),
   link: z.string().trim().url().max(500),
@@ -193,7 +193,7 @@ export const suggestCampaignPlan = createServerFn({ method: "POST" })
         const quantity =
           m.metric === "views" || !hit
             ? (fallback?.quantity ?? m.total)
-            : Math.min(m.max * MAX_RUNS, Math.max(m.min, Math.round(Number(hit.quantity) || m.total)));
+            : Math.min(m.max * MAX_RUNS, Math.max(m.min, Math.round(hit.quantity || m.total)));
         const maxRuns = Math.max(1, Math.floor(quantity / m.min));
         const runs = Math.min(MAX_RUNS, maxRuns, Math.max(Math.ceil(quantity / m.max), Math.round(Number(hit?.runs) || fallback?.runs || 1)));
         return { metric: m.metric, quantity, runs };

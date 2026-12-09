@@ -1,12 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
-import type { Database, Json } from "@/integrations/supabase/types";
+import { z } from "zod";
+import type { Database } from "@/integrations/supabase/types";
 import { CURVES, METRICS } from "./curves";
 import { STUDIO_CURVES, STUDIO_METRICS, TYPICAL_RATIO } from "./order-plan";
 import { CUSTOMER_PLATFORMS, CUSTOMER_PLATFORM_IDS } from "./platforms";
-import { buildPlan, type CatalogService, type CopilotPlan } from "./copilot-plan";
+import { buildPlan, readStoredParts, type CatalogService, type CopilotPlan, type StoredPart } from "./copilot-plan";
 
-export type StoredPart = { type: "text"; text: string } | { type: "data-plan"; data: CopilotPlan };
 type Db = ReturnType<typeof createClient<Database>>;
 
 /** Verifies the caller's session token and returns a client that acts as that user. */
@@ -83,8 +83,20 @@ const TOOL = {
   },
 };
 
+const planArgsSchema = z.object({
+  platform: z.unknown(),
+  link: z.string().catch(""),
+  main_metric: z.unknown(),
+  quantity: z.unknown(),
+  hours: z.unknown(),
+  extras: z.array(z.object({ metric: z.unknown(), quantity: z.unknown() })).catch([]),
+});
+
 async function planFromCall(db: Db, raw: string): Promise<CopilotPlan | null> {
-  const a = JSON.parse(raw) as { platform?: string; link?: string; main_metric?: string; quantity?: number; hours?: number; extras?: { metric?: string; quantity?: number }[] };
+  const rawArgs: unknown = JSON.parse(raw);
+  const parsedArgs = planArgsSchema.safeParse(rawArgs);
+  if (!parsedArgs.success) return null;
+  const a = parsedArgs.data;
   const platform = CUSTOMER_PLATFORM_IDS.find((id) => id === a.platform);
   const main = STUDIO_METRICS.find((m) => m === a.main_metric);
   const quantity = Math.round(Number(a.quantity));
@@ -99,12 +111,12 @@ async function planFromCall(db: Db, raw: string): Promise<CopilotPlan | null> {
       .order("id")
       .range(from, from + 999);
     if (error) break;
-    services.push(...data.map((s) => ({ ...s, sell_rate: Number(s.sell_rate) })));
+    services.push(...data);
     if (data.length < 1000) break;
   }
   let link = "";
   try {
-    const u = new URL(String(a.link ?? "").trim());
+    const u = new URL(a.link.trim());
     if (/^https?:$/.test(u.protocol)) link = u.toString().slice(0, 500);
   } catch {
     link = "";
@@ -115,7 +127,7 @@ async function planFromCall(db: Db, raw: string): Promise<CopilotPlan | null> {
     hours: Number(a.hours) > 0 ? Number(a.hours) : 24,
     main,
     quantity: Math.min(quantity, 100_000_000),
-    extras: (a.extras ?? []).flatMap((e) => {
+    extras: a.extras.flatMap((e) => {
       const metric = STUDIO_METRICS.find((m) => m === e.metric);
       return metric && Number(e.quantity) > 0 ? [{ metric, quantity: Math.round(Number(e.quantity)) }] : [];
     }),
@@ -154,10 +166,10 @@ export async function runCopilot(p: {
   if (histError) throw new Error("history");
   const history = [...rows].toReversed().map((r) => ({
     role: r.role === "assistant" ? ("assistant" as const) : ("user" as const),
-    content: (r.parts as unknown as StoredPart[]).map((x) => (x.type === "text" ? x.text : describePlan(x.data))).join("\n") || "…",
+    content: readStoredParts(r.parts).map((x) => (x.type === "text" ? x.text : describePlan(x.data))).join("\n") || "…",
   }));
   const save = async (role: "user" | "assistant", parts: StoredPart[]) => {
-    const { error } = await db.from("copilot_messages").insert({ thread_id: threadId, user_id: userId, role, parts: parts as unknown as NonNullable<Json> });
+    const { error } = await db.from("copilot_messages").insert({ thread_id: threadId, user_id: userId, role, parts });
     if (error) throw new Error("Could not save this chat. Please try again.");
   };
   await save("user", [{ type: "text", text }]);
