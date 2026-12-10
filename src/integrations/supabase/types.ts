@@ -118,6 +118,28 @@ export type Database = {
         }
         Relationships: []
       }
+      currency_rates: {
+        Row: {
+          currency: string
+          fetched_at: string
+          inr_rate: number
+          source_date: string
+        }
+        ComputedFields: never
+        Insert: {
+          currency: string
+          fetched_at?: string
+          inr_rate: number
+          source_date: string
+        }
+        Update: {
+          currency?: string
+          fetched_at?: string
+          inr_rate?: number
+          source_date?: string
+        }
+        Relationships: []
+      }
       customer_services: {
         Row: {
           cancel: boolean
@@ -822,6 +844,10 @@ export type Database = {
         }
       }
       claim_reel_preflight: {
+        Args: { _link: string; _user_id: string }
+        Returns: string
+      }
+      claim_reel_refresh: {
         Args: { _link: string; _user_id: string }
         Returns: string
       }

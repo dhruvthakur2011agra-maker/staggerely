@@ -43,6 +43,7 @@ export const disconnectApify = createServerFn({ method: "POST" })
     return { ok: true };
   });
 const linkInput = z.object({
+  refresh: z.boolean().optional(),
   link: z
     .string()
     .max(500)
@@ -55,7 +56,7 @@ export const getReelPreflight = createServerFn({ method: "POST" })
     const { preflightFor } = await import("./apify.server");
     const link = reelLink(data.link);
     if (!link) throw new Error("Invalid reel link");
-    return preflightFor(context.userId, link);
+    return preflightFor(context.userId, link, data.refresh ?? false);
   });
 export const refreshTaskTelemetry = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -75,7 +76,7 @@ export const refreshTaskTelemetry = createServerFn({ method: "POST" })
         message: "Live reel context is only available for Instagram reels.",
       };
     const { preflightFor } = await import("./apify.server");
-    const result = await preflightFor(context.userId, link);
+    const result = await preflightFor(context.userId, link, true);
     if (result.snapshot) {
       const { supabaseAdmin: admin } = await import("@/integrations/supabase/client.server");
       const { data: existing } = await admin

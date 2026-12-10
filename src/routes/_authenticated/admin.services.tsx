@@ -20,6 +20,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { usePanels, useServices, useSettings } from "@/hooks/use-data";
 import { applyServiceMarkup, updateServiceRetail } from "@/lib/admin.functions";
+import { useCurrency } from "@/hooks/use-currency";
+import { fmtMoney } from "@/lib/money";
 import { marginPercent, priceWithMarkup } from "@/lib/pricing";
 import {
   CUSTOMER_PLATFORMS,
@@ -57,6 +59,7 @@ function AdminServicesPage() {
   const panel = panels.find((item) => item.id === panelParam) ?? panels[0];
   const { data: services, isLoading } = useServices(panel?.id);
   const { data: settings } = useSettings();
+  const fx = useCurrency();
   const [query, setQuery] = useState("");
   const [visibility, setVisibility] = useState("all");
   const [markup, setMarkup] = useState(40);
@@ -79,12 +82,12 @@ function AdminServicesPage() {
         services.map((service) => [
           service.id,
           String(
-            service.sell_rate ?? priceWithMarkup(service.rate, settings?.default_markup ?? 40),
+            service.sell_rate ?? ((fx.convert(service.rate, panel?.currency) !== null) ? priceWithMarkup(fx.convert(service.rate, panel?.currency) ?? 0, settings?.default_markup ?? 40) : ""),
           ),
         ]),
       ),
     );
-  }, [services, settings?.default_markup]);
+  }, [services, settings?.default_markup, fx.data, panel?.currency]);
 
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -151,6 +154,7 @@ function AdminServicesPage() {
         )}
       </PageHeader>
       <div className="grid gap-5 p-5 sm:p-8">
+        <p className="text-xs text-muted-foreground">Automatic reference conversion · {fx.data?.rates[0]?.source_date ?? "Loading rates…"}{fx.data?.stale ? " · using last available rates" : ""}. Existing customer prices stay unchanged until you apply markup.</p>
         {panel && (
           <div className="sm:hidden">
             <Select
@@ -174,10 +178,10 @@ function AdminServicesPage() {
           <div>
             <div className="flex items-center gap-2">
               <BadgePercent className="size-4 text-primary" />
-              <h2 className="font-bold">Markup calculator</h2>
+              <h2 className="font-bold">INR markup calculator</h2>
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
-              Recalculate selling prices from provider cost. Existing visibility choices stay
+              Recalculate INR selling prices from converted provider cost. Existing visibility choices stay
               unchanged.
             </p>
           </div>
@@ -321,7 +325,7 @@ function AdminServicesPage() {
                           </SelectContent>
                         </Select>
                       </td>
-                      <td className="num pr-3">{service.rate}</td>
+                      <td className="num pr-3">{fx.convert(service.rate, panel?.currency) === null ? "Conversion unavailable" : fmtMoney(fx.convert(service.rate, panel?.currency) ?? 0)}<p className="text-xs text-muted-foreground">{service.rate} {panel?.currency} · reference rate</p></td>
                       <td className="pr-3">
                         <Input
                           className="num w-28"
@@ -334,8 +338,8 @@ function AdminServicesPage() {
                         />
                       </td>
                       <td className="num pr-3 text-xs">
-                        {numericRate > 0
-                          ? `${marginPercent(service.rate, numericRate).toFixed(1)}%`
+                        {numericRate > 0 && fx.convert(service.rate, panel?.currency) !== null
+                          ? `${marginPercent(fx.convert(service.rate, panel?.currency) ?? 0, numericRate).toFixed(1)}% markup`
                           : "—"}
                       </td>
                       <td className="pr-3">

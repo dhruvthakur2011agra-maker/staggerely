@@ -13,6 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { usePanels, qk } from "@/hooks/use-data";
 import { addPanel, testPanel, syncPanel, deletePanel } from "@/lib/panels.functions";
+import { useCurrency } from "@/hooks/use-currency";
+import { fmtMoney } from "@/lib/money";
 import { ago, errMsg, fmtNum } from "@/lib/format";
 
 function AddPanelForm({ onDone }: { onDone: () => void }) {
@@ -40,7 +42,7 @@ function AddPanelForm({ onDone }: { onDone: () => void }) {
   });
   return (
     <form onSubmit={(e) => { e.preventDefault(); m.mutate(); }} className="glass-surface grid gap-5 p-6">
-      <div><div className="flex items-center gap-2 font-bold"><PlugZap className="size-4 text-primary" /> Connect a provider</div><p className="mt-1 text-sm text-muted-foreground">Paste the API URL from your provider (v1, v2 or v3 all work) and its API key.</p></div>
+      <div><div className="flex items-center gap-2 font-bold"><PlugZap className="size-4 text-primary" /> Connect a provider</div><p className="mt-1 text-sm text-muted-foreground">Paste the API URL from your provider (supported v1, v2 or v3 formats are detected) and its API key.</p></div>
       <div className="grid gap-4 lg:grid-cols-[1fr_2fr]">
         <div className="grid gap-1.5"><Label htmlFor="pname">Name</Label><Input id="pname" required maxLength={60} placeholder="MyPanel" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
         <div className="grid gap-1.5"><Label htmlFor="purl">API URL</Label><Input id="purl" required type="url" placeholder="https://yourpanel.com/api/v2" value={form.apiUrl} onChange={(e) => setForm({ ...form, apiUrl: e.target.value })} /></div>
@@ -54,6 +56,7 @@ function AddPanelForm({ onDone }: { onDone: () => void }) {
 
 export function PanelsManager({ admin = false }: { admin?: boolean }) {
   const { data: panels, isLoading } = usePanels();
+  const fx = useCurrency();
   const [adding, setAdding] = useState(false);
   const qc = useQueryClient();
   const test = useServerFn(testPanel);
@@ -77,7 +80,7 @@ export function PanelsManager({ admin = false }: { admin?: boolean }) {
               <p className="num mt-1 truncate text-sm text-muted-foreground">{p.api_url}</p>
               <dl className="mt-5 grid grid-cols-2 gap-4 text-sm lg:grid-cols-4">
                 <div><dt className="text-xs text-muted-foreground">API key</dt><dd className="num mt-1 flex items-center gap-1"><KeyRound className="size-3.5" /> ••••{p.key_last4}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Balance</dt><dd className="num mt-1 font-semibold">{p.balance !== null ? `${p.balance} ${p.currency ?? ""}` : "—"}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Balance</dt><dd className="num mt-1 font-semibold">{p.balance !== null && fx.convert(p.balance, p.currency) !== null ? fmtMoney(fx.convert(p.balance, p.currency) ?? 0) : "Conversion unavailable"}</dd><p className="mt-1 text-xs text-muted-foreground">{p.balance} {p.currency} · reference {fx.data?.rates[0]?.source_date ?? "pending"}{fx.data?.stale ? " (cached)" : ""}</p></div>
                 <div><dt className="text-xs text-muted-foreground">Services</dt><dd className="num mt-1 font-semibold">{fmtNum(p.service_count)}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">Last synced</dt><dd className="mt-1">{ago(p.last_synced_at)}</dd></div>
               </dl>

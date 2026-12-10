@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -10,7 +11,7 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { Radio, Timer } from "lucide-react";
+import { Radio, Timer, LoaderCircle } from "lucide-react";
 import { useNow } from "@/hooks/use-now";
 import { countdown, reportedDelivered, type DeliveryRun } from "@/lib/delivery";
 import { refreshTaskTelemetry } from "@/lib/integrations.functions";
@@ -88,13 +89,23 @@ export function DeliveryCockpit({
     },
     refetchInterval: 15000,
   });
+  const [trackingStarted, setTrackingStarted] = useState<number | null>(null);
   const refresh = useServerFn(refreshTaskTelemetry);
   const update = useMutation({
     mutationFn: () => refresh({ data: { taskId } }),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      if (result.status !== "pending") setTrackingStarted(null);
       void telemetry.refetch();
     },
+    onError: () => setTrackingStarted(null),
   });
+  const tracking = trackingStarted !== null && now - trackingStarted < 180000;
+  const { mutate: poll, isPending: checking, data: trackingResult } = update;
+  useEffect(() => {
+    if (!tracking || checking || trackingResult?.status !== "pending") return;
+    const timer = setTimeout(() => poll(), 3000);
+    return () => clearTimeout(timer);
+  }, [tracking, checking, trackingResult, poll]);
   const current = telemetry.data?.[0];
   return (
     <section
@@ -183,17 +194,17 @@ export function DeliveryCockpit({
           <Button
             size="sm"
             variant="outline"
-            disabled={update.isPending}
-            onClick={() => update.mutate()}
+            disabled={update.isPending || tracking}
+            onClick={() => { setTrackingStarted(Date.now()); update.mutate(); }}
           >
-            {update.isPending ? "Checking reel…" : "Refresh reel snapshot"}
+            {(update.isPending || tracking) && <LoaderCircle className="size-4 animate-spin motion-reduce:animate-none" />}{update.isPending || tracking ? "Syncing live views…" : "Sync live reel views"}
           </Button>
-          <p className="text-xs text-muted-foreground">
-            {update.isError
+          <p role="status" className="text-xs text-muted-foreground">
+            {tracking ? `Apify is processing · ${Math.max(0, Math.floor((now - (trackingStarted ?? now)) / 1000))}s. Delivery continues.` : trackingStarted !== null ? "Sync took too long. Retry later; delivery continues." : update.isError
               ? update.error.message
               : (update.data?.message ??
                 (current?.views !== null && current?.views !== undefined
-                  ? `Observed reel views: ${fmtNum(current.views)} (includes organic activity)`
+                  ? `Observed reel views: ${fmtNum(current.views)} · ${new Date(current.observed_at).toLocaleTimeString()} (includes organic activity)`
                   : "Optional reel observations use your Apify quota."))}
           </p>
         </div>

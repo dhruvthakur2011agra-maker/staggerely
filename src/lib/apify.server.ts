@@ -28,6 +28,7 @@ export async function apifyRequest(token: string, path: string, body?: object): 
 export async function preflightFor(
   userId: string,
   link: string,
+  refresh = false,
 ): Promise<{ status: string; snapshot: ReelSnapshot | null; message: string }> {
   const { data: integration } = await admin
     .from("user_integrations")
@@ -47,7 +48,8 @@ export async function preflightFor(
     .eq("link", link)
     .maybeSingle();
   const parsed = reelSnapshotSchema.safeParse(cached?.snapshot);
-  if (parsed.success && Date.now() - Date.parse(parsed.data.observedAt) < 10 * 60000)
+  const freshAge = parsed.success ? Date.now() - Date.parse(parsed.data.observedAt) : Infinity;
+  if (parsed.success && freshAge < (refresh ? 60000 : 10 * 60000))
     return { status: "ready", snapshot: parsed.data, message: "Verified reel snapshot" };
   if (cached?.status === "failed" && Date.now() - Date.parse(cached.updated_at) < 10 * 60000)
     return {
@@ -57,9 +59,10 @@ export async function preflightFor(
     };
   try {
     const token = await decryptSecret(integration.token_ciphertext);
-    if (!cached || Date.now() - Date.parse(cached.created_at) > 10 * 60000) {
+    const shouldRefresh = refresh && cached?.status === "ready" && freshAge >= 60000;
+    if (!cached || shouldRefresh || Date.now() - Date.parse(cached.created_at) > 10 * 60000) {
       // Unique row claims the paid run. Concurrent requests never start a second Actor.
-      const { data: claimId, error } = await admin.rpc("claim_reel_preflight", {
+      const { data: claimId, error } = await admin.rpc(shouldRefresh ? "claim_reel_refresh" : "claim_reel_preflight", {
         _user_id: userId,
         _link: link,
       });
@@ -91,7 +94,7 @@ export async function preflightFor(
         throw new Error("Reel lookup did not start");
       return { status: "pending", snapshot: null, message: "Reel lookup is starting." };
     }
-    const raw = await apifyRequest(token, `/actor-runs/${encodeURIComponent(cached.actor_run_id)}`);
+    const raw = await apifyRequest(token, `/actor-runs/${encodeURIComponent(cached.actor_run_id)}?waitForFinish=2`);
     const run = isRecord(raw) && isRecord(raw["data"]) ? raw["data"] : null;
     if (run?.["status"] === "SUCCEEDED") {
       const dataset =
@@ -102,7 +105,7 @@ export async function preflightFor(
         `/datasets/${encodeURIComponent(dataset)}/items?limit=1`,
       );
       const snapshot = parseReelSnapshot(
-        Array.isArray(items) ? items[0] : null,
+        Array.isArray(items) ? items.find((item) => parseReelSnapshot(item, link, new Date().toISOString()) !== null) : null,
         link,
         new Date().toISOString(),
       );

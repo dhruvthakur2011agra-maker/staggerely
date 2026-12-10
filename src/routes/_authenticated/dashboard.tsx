@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { matchesOrderCategory, ORDER_CATEGORIES } from "@/lib/order-category";
 import { useNow } from "@/hooks/use-now";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
@@ -32,6 +34,7 @@ import { detectPlatform } from "@/lib/platforms";
 import { ago, fmtNum } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  validateSearch: z.object({ category: z.string().optional() }),
   head: () => ({
     meta: [
       { title: "Your workspace — Staggerly" },
@@ -59,6 +62,9 @@ function Dashboard() {
   const [days, setDays] = useState(7);
   const [series, setSeries] = useState<"orders" | "volume">("orders");
   const now = useNow(60000);
+  const search = Route.useSearch();
+  const category = ORDER_CATEGORIES.includes(search.category ?? "") ? search.category ?? "all" : "all";
+  const shown = tasks.filter((task) => matchesOrderCategory(task, category, now));
   const hourNow = Math.floor(now / 3600000) * 3600000;
   const active = tasks.filter((t) => t.status === "running" && Date.parse(t.start_at) <= now);
   const queued = tasks.filter(
@@ -119,17 +125,19 @@ function Dashboard() {
   }, [sentRuns, tasks, days, now]);
   const total = chart.reduce((sum, b) => sum + b[series], 0);
   const stats = [
-    { label: "Active", value: active.length, icon: Activity, tone: "text-primary", shade: "active", detail: "Running now" },
-    { label: "Completed", value: completed.length, icon: CheckCircle2, tone: "text-success", shade: "completed", detail: "Finished orders" },
-    { label: "Queued", value: queued.length, icon: Clock3, tone: "text-warning", shade: "queued", detail: "Drafts & scheduled" },
+    { label: "Active", value: active.length, icon: Activity, tone: "text-primary", shade: "active", category: "active", detail: "Running now" },
+    { label: "Completed", value: completed.length, icon: CheckCircle2, tone: "text-success", shade: "completed", category: "completed", detail: "Finished orders" },
+    { label: "Queued", value: queued.length, icon: Clock3, tone: "text-warning", shade: "queued", category: "queued", detail: "Drafts & scheduled" },
     {
       label: "Needs attention",
       value: failed.length,
       icon: AlertTriangle,
       tone: "text-destructive",
       shade: "attention",
+      category: "attention",
       detail: "Failed or unconfirmed runs",
     },
+    { label: "Cancelled", value: tasks.filter((t) => t.status === "cancelled").length, icon: PackageOpen, tone: "text-muted-foreground", shade: "attention", category: "cancelled", detail: "Cancelled orders" },
   ];
   return (
     <div className="mx-auto max-w-[1500px] px-5 py-8 sm:px-10">
@@ -159,9 +167,9 @@ function Dashboard() {
           <p className="mt-2 text-xs text-muted-foreground">Wallet not active</p>
           <div className="mt-5 flex items-center justify-between border-t border-primary/20 pt-3 text-xs text-primary"><span>Account overview</span><Wallet className="size-4" /></div>
         </div>
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           {stats.map((s) => (
-            <div key={s.label} className="studio-metric min-w-0" data-tone={s.shade}>
+            <Link key={s.label} to="/dashboard" search={{ category: s.category }} aria-label={`Show ${s.label.toLowerCase()} orders`} aria-current={category === s.category ? "page" : undefined} className={`studio-metric min-w-0 block rounded-2xl outline-offset-4 ${category === s.category ? "ring-2 ring-primary" : ""}`} data-tone={s.shade}>
               <div className={`mb-3 flex items-center gap-2 ${s.tone}`}>
                 <s.icon className="size-4" />
                 <dt className="text-xs font-medium text-muted-foreground">{s.label}</dt>
@@ -170,7 +178,7 @@ function Dashboard() {
               <p className="mt-2 min-h-8 text-[11px] leading-4 text-muted-foreground">{s.detail}</p>
               <div className={`studio-meter mt-3 ${s.tone}`} aria-hidden="true"><span style={{ width: `${tasks.length ? Math.min(100, s.value / tasks.length * 100) : 0}%` }} /></div>
               <p className="mt-2 text-[10px] text-muted-foreground">{fmtNum(tasks.length)} total orders</p>
-            </div>
+            </Link>
           ))}
         </dl>
       </section>
@@ -284,22 +292,22 @@ function Dashboard() {
           )}
         </section>
       </div>
-      <section className="pt-8">
+      <section className="pt-8" aria-label="Filtered orders">
         <div className="mb-5 flex items-center justify-between">
           <h2 className="text-lg font-semibold">
-            In motion <span className="num ml-2 text-sm text-muted-foreground">{live.length}</span>
+            {category === "all" ? "All orders" : `${category.charAt(0).toUpperCase()}${category.slice(1)} orders`} <span className="num ml-2 text-sm text-muted-foreground">{shown.length}</span>
           </h2>
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/tasks">
-              All orders <ArrowRight className="size-4" />
+            <Link to="/dashboard" search={{}}>
+              All · clear filter <ArrowRight className="size-4" />
             </Link>
           </Button>
         </div>
-        {!live.length ? (
+        {!shown.length ? (
           <div className="studio-empty flex flex-wrap items-center justify-between gap-6 px-6 py-8">
             <div className="flex items-center gap-5"><PackageOpen className="size-12 shrink-0 text-primary" /><div>
-            <h3 className="font-semibold">Room for your next campaign.</h3>
-            <p className="mt-2 text-sm text-muted-foreground">No orders are running right now.</p>
+            <h3 className="font-semibold">No matching orders.</h3>
+            <p className="mt-2 text-sm text-muted-foreground">No orders in this category. Select All to see every order.</p>
             <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-primary"><span className="flex items-center gap-1.5"><Layers3 className="size-3.5" /> Social platforms</span><span className="flex items-center gap-1.5"><Activity className="size-3.5" /> Paced orders</span></div>
             </div></div>
             <Button variant="outline" asChild>
@@ -310,7 +318,7 @@ function Dashboard() {
           </div>
         ) : (
           <ul className="grid gap-3">
-            {live.map((t) => {
+            {shown.map((t) => {
               const platform = detectPlatform(t.link, t.name);
               const runs = t.runs ?? [];
               const quantity = runs.reduce((s, r) => s + r.quantity, 0);

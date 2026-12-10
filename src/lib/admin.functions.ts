@@ -51,6 +51,8 @@ export const applyServiceMarkup = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await checkAdmin(context.supabase, context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { referenceRates } = await import("./currency.server");
+    await referenceRates();
     let query = supabaseAdmin.from("panels").select("id, user_id");
     if (data.panelId) query = query.eq("id", data.panelId);
     const { data: panels, error } = await query;
